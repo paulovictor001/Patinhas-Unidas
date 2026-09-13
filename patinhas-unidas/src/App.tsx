@@ -3,6 +3,7 @@ import Footer from "./components/Footer";
 import Header from "./components/Header";
 import ScrollManager from "./components/ScrollManager";
 import AnimalPage from "./pages/AnimalPage";
+import AdocaoPage from "./pages/AdocaoPage";
 import Home from "./pages/Home";
 
 function App() {
@@ -15,6 +16,7 @@ function App() {
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/animal/:id" element={<AnimalPage />} />
+            <Route path="/animal/:id/adotar" element={<AdocaoPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

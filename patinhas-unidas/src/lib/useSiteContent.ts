@@ -189,6 +189,35 @@ export function whatsappAdocaoUrl(numero: string, nomeAnimal: string): string {
   return whatsappLink(numero, `Olá! Quero adotar o(a) ${nomeAnimal} 🐾`);
 }
 
+export interface DadosAdocao {
+  nomeCompleto: string;
+  apelido: string;
+  rgCpf: string;
+  endereco: string;
+  referencia: string;
+  telefone: string;
+}
+
+export function whatsappAdocaoFormUrl(
+  numero: string,
+  nomeAnimal: string,
+  idAnimal: string,
+  dados: DadosAdocao
+): string {
+  const texto = [
+    `Olá! Quero adotar o(a) ${nomeAnimal} 🐾`,
+    `Identificação do animal: ${idAnimal}`,
+    "---",
+    `Nome completo: ${dados.nomeCompleto}`,
+    `Apelido: ${dados.apelido}`,
+    `RG/CPF: ${dados.rgCpf}`,
+    `Endereço completo: ${dados.endereco}`,
+    `Referência do endereço: ${dados.referencia}`,
+    `Telefone: ${dados.telefone}`,
+  ].join("\n");
+  return whatsappLink(numero, texto);
+}
+
 export function useSiteContent(): SiteContent {
   const [state, setState] = useState<Omit<SiteContent, "loading">>({
     site: siteFallback,

@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { Animal } from "../data/content";
 import { urlFor } from "../lib/sanity";
-import { useSiteContent, whatsappAdocaoUrl } from "../lib/useSiteContent";
+import { useSiteContent } from "../lib/useSiteContent";
 
 function iniciais(nome: string): string {
   return nome.slice(0, 1).toUpperCase();
@@ -114,14 +114,12 @@ export default function AnimalDetalhe({ animal }: { animal: Animal }) {
             </div>
 
             <div className="flex flex-col gap-3 sm:flex-row">
-              <a
-                href={whatsappAdocaoUrl(contato.whatsappNumero, animal.nome)}
-                target="_blank"
-                rel="noreferrer"
+              <Link
+                to={`/animal/${animal.id}/adotar`}
                 className="flex-1 rounded-full bg-terracota px-5 py-2.5 text-center text-sm font-bold text-white shadow hover:bg-terracota-dark"
               >
-                Confirmar interesse pelo WhatsApp
-              </a>
+                Quero adotar este animal
+              </Link>
               <a
                 href={contato.instagramUrl}
                 target="_blank"
