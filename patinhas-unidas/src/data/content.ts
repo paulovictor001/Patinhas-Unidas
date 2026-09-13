@@ -1,6 +1,7 @@
-// Conteúdo estático da Etapa 1 (fictício onde faltam dados reais).
-// TODO: validar todos os textos, links e chave Pix com a ONG.
-// Na Etapa 2 (Sanity), estes tipos viram schemas do CMS sem mudar os componentes.
+// Etapa 2: o conteúdo vem do Sanity (useSiteContent) com estes valores como
+// fallback (CMS vazio/offline). `navItems` é a exceção: a navbar NÃO é
+// gerenciada pelo CMS e permanece estática aqui.
+// Contato/WhatsApp/Pix seguem placeholders — validar os reais com a ONG.
 
 export interface Animal {
   id: string;
@@ -14,6 +15,7 @@ export interface Animal {
   castrado: boolean;
   vermifugado: boolean;
   descricaoCurta: string;
+  foto?: {asset: {_ref: string; _type: string}; alt?: string};
 }
 
 export interface NavItem {

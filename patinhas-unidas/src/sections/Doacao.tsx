@@ -1,9 +1,10 @@
 import { useState } from "react";
 import SectionHeading from "../components/SectionHeading";
-import { contato, passosDoacao } from "../data/content";
+import { useSiteContent } from "../lib/useSiteContent";
 
 export default function Doacao() {
   const [copiado, setCopiado] = useState(false);
+  const { contato, passosDoacao, pagina } = useSiteContent();
 
   async function copiarPix(): Promise<void> {
     try {
@@ -20,9 +21,9 @@ export default function Doacao() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="[&_h2]:text-creme [&_p]:text-creme/80">
           <SectionHeading
-            eyebrow="Doação"
-            title="Sua ajuda mantém os cuidados"
-            description="A captação de recursos é hoje um dos principais objetivos: ração, remédios, castração e cuidados de saúde dependem de doações."
+            eyebrow={pagina.doacaoEyebrow}
+            title={pagina.doacaoTitulo}
+            description={pagina.doacaoDescricao}
           />
         </div>
 
@@ -43,7 +44,7 @@ export default function Doacao() {
 
           <div className="rounded-2xl bg-creme p-6 text-preto">
             <p className="text-xs font-extrabold uppercase tracking-widest text-terracota">
-              Chave Pix (fictícia)
+              {pagina.doacaoPixRotulo}
             </p>
             <p className="mt-2 break-all rounded-lg bg-preto/5 p-3 font-mono text-sm font-bold">
               {contato.pixChave}
@@ -65,9 +66,9 @@ export default function Doacao() {
                 Doar pelo WhatsApp
               </a>
             </div>
-            <p className="mt-3 text-xs text-preto/50">
-              Substitua pela chave real antes de publicar.
-            </p>
+            {pagina.doacaoPixNota && (
+              <p className="mt-3 text-xs text-preto/50">{pagina.doacaoPixNota}</p>
+            )}
           </div>
         </div>
       </div>

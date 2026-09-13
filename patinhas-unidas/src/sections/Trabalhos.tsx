@@ -1,14 +1,16 @@
 import SectionHeading from "../components/SectionHeading";
-import { trabalhos } from "../data/content";
+import { useSiteContent } from "../lib/useSiteContent";
 
 export default function Trabalhos() {
+  const { trabalhos, pagina } = useSiteContent();
+
   return (
     <section id="trabalhos" className="scroll-mt-20 bg-branco">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <SectionHeading
-          eyebrow="Nossos trabalhos"
-          title="Como atuamos na prática"
-          description="Do resgate ao encaminhamento para adoção, entenda o passo a passo."
+          eyebrow={pagina.trabalhosEyebrow}
+          title={pagina.trabalhosTitulo}
+          description={pagina.trabalhosDescricao}
         />
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {trabalhos.map((trabalho) => (

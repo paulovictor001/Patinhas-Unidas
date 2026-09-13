@@ -1,8 +1,11 @@
 import { Link } from "react-router";
 import logo from "../assets/logo.png";
-import { contato, navItems } from "../data/content";
+import { navItems } from "../data/content";
+import { useSiteContent } from "../lib/useSiteContent";
 
 export default function Footer() {
+  const { contato, pagina, site } = useSiteContent();
+
   return (
     <footer className="bg-marrom-dark text-creme">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-4">
@@ -13,12 +16,9 @@ export default function Footer() {
               alt="Logo Patinhas Unidas PP"
               className="h-10 w-10 rounded-full bg-white object-cover"
             />
-            <p className="font-extrabold">Patinhas Unidas PP</p>
+            <p className="font-extrabold">{site.nome}</p>
           </div>
-          <p className="text-sm text-creme/70">
-            Resgate, cuidado e adoção responsável. (textos fictícios para validação
-            do layout)
-          </p>
+          <p className="text-sm text-creme/70">{pagina.rodapeResumo}</p>
         </div>
 
         <nav aria-label="Seções do site">
@@ -60,7 +60,7 @@ export default function Footer() {
             Doação
           </p>
           <p className="text-sm text-creme/80">
-            Chave Pix (fictícia): <br />
+            {pagina.doacaoPixRotulo}: <br />
             <span className="font-mono text-xs">{contato.pixChave}</span>
           </p>
           <Link
@@ -74,8 +74,7 @@ export default function Footer() {
 
       <div className="border-t border-creme/15">
         <p className="mx-auto max-w-6xl px-4 py-4 text-center text-xs text-creme/60 sm:px-6">
-          © {new Date().getFullYear()} Patinhas Unidas PP — Site institucional (Etapa 1,
-          conteúdo fictício). Todos os direitos reservados.
+          © {new Date().getFullYear()} {site.nome} — {pagina.rodapeDireitos}
         </p>
       </div>
     </footer>
