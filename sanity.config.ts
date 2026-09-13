@@ -1,7 +1,9 @@
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
-import {visionTool} from '@sanity/vision'
+import {MinimalNavbar} from './components/MinimalNavbar'
+import {OnlyStructureToolMenu} from './components/OnlyStructureToolMenu'
 import {schemaTypes} from './schemaTypes'
+import {structure} from './structure'
 
 export default defineConfig({
   name: 'default',
@@ -10,7 +12,25 @@ export default defineConfig({
   projectId: 'jtzi0old',
   dataset: 'patinhas-unidas',
 
-  plugins: [structureTool(), visionTool()],
+  plugins: [structureTool({structure, title: 'Conteúdo'})],
+
+  tasks: {
+    enabled: false
+  },
+
+  releases: {
+    enabled: false
+  },
+  scheduledDrafts: {
+    enabled: false
+  },
+
+  studio: {
+    components: {
+      navbar: MinimalNavbar,
+      toolMenu: OnlyStructureToolMenu
+    }
+  },
 
   schema: {
     types: schemaTypes,
