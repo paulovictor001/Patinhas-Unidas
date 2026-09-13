@@ -1,14 +1,16 @@
 import SectionHeading from "../components/SectionHeading";
-import { contato } from "../data/content";
+import { useSiteContent } from "../lib/useSiteContent";
 
 export default function Contato() {
+  const { contato, pagina } = useSiteContent();
+
   return (
     <section id="contato" className="scroll-mt-20 bg-creme">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <SectionHeading
-          eyebrow="Contato"
-          title="Fale com a Patinhas Unidas"
-          description="Hoje o principal canal é o Instagram. Chame também pelo WhatsApp ou email."
+          eyebrow={pagina.contatoEyebrow}
+          title={pagina.contatoTitulo}
+          description={pagina.contatoDescricao}
         />
         <div className="grid gap-4 md:grid-cols-3">
           <a
@@ -45,7 +47,7 @@ export default function Contato() {
             </p>
             <p className="mt-2 break-all font-extrabold text-preto">{contato.email}</p>
             <p className="mt-1 text-sm text-preto/60">
-              Parcerias e informações gerais. (fictício)
+              Parcerias e informações gerais.
             </p>
           </div>
         </div>

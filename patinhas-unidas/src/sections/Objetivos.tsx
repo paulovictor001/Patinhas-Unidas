@@ -1,14 +1,16 @@
 import SectionHeading from "../components/SectionHeading";
-import { objetivos } from "../data/content";
+import { useSiteContent } from "../lib/useSiteContent";
 
 export default function Objetivos() {
+  const { objetivos, pagina } = useSiteContent();
+
   return (
     <section id="objetivos" className="scroll-mt-20 bg-creme">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <SectionHeading
-          eyebrow="Nosso objetivo"
-          title="Proteção, saúde e adoção responsável"
-          description="Cinco frentes que guiam o trabalho da Patinhas Unidas."
+          eyebrow={pagina.objetivosEyebrow}
+          title={pagina.objetivosTitulo}
+          description={pagina.objetivosDescricao}
         />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {objetivos.map((objetivo) => (

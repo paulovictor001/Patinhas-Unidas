@@ -1,14 +1,16 @@
 import SectionHeading from "../components/SectionHeading";
-import { comoUtilizamos } from "../data/content";
+import { useSiteContent } from "../lib/useSiteContent";
 
 export default function ComoUtilizamos() {
+  const { comoUtilizamos, pagina } = useSiteContent();
+
   return (
     <section id="transparencia" className="scroll-mt-20 bg-branco">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <SectionHeading
-          eyebrow="Transparência"
-          title="Como utilizamos as doações"
-          description="Cada contribuição vira cuidado direto: alimentação, saúde e bem-estar dos animais."
+          eyebrow={pagina.transparenciaEyebrow}
+          title={pagina.transparenciaTitulo}
+          description={pagina.transparenciaDescricao}
         />
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {comoUtilizamos.map((item) => (
@@ -21,11 +23,8 @@ export default function ComoUtilizamos() {
             </li>
           ))}
           <li className="rounded-2xl bg-laranja-claro p-5">
-            <p className="mb-1 font-extrabold text-marrom">Prestação de contas</p>
-            <p className="text-sm text-preto/70">
-              (Fictício) Comprovantes e relatórios mensais publicados no Instagram
-              da ONG.
-            </p>
+            <p className="mb-1 font-extrabold text-marrom">{pagina.prestacaoTitulo}</p>
+            <p className="text-sm text-preto/70">{pagina.prestacaoDescricao}</p>
           </li>
         </ul>
       </div>

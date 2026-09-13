@@ -1,12 +1,15 @@
 import { Link } from "react-router";
 import type { Animal } from "../data/content";
-import { contato, whatsappAdocaoUrl } from "../data/content";
+import { urlFor } from "../lib/sanity";
+import { useSiteContent, whatsappAdocaoUrl } from "../lib/useSiteContent";
 
 function iniciais(nome: string): string {
   return nome.slice(0, 1).toUpperCase();
 }
 
 export default function AnimalDetalhe({ animal }: { animal: Animal }) {
+  const { contato, pagina } = useSiteContent();
+
   return (
     <section aria-label={`Detalhes de ${animal.nome}`} className="bg-creme">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
@@ -18,14 +21,22 @@ export default function AnimalDetalhe({ animal }: { animal: Animal }) {
         </Link>
 
         <article className="mt-4 overflow-hidden rounded-3xl border border-marrom/10 bg-branco shadow-sm">
-          <div
-            aria-hidden="true"
-            className="flex h-56 items-center justify-center bg-gradient-to-br from-laranja-claro via-creme to-laranja/30"
-          >
-            <span className="flex h-24 w-24 items-center justify-center rounded-full bg-terracota text-4xl font-extrabold text-white shadow">
-              {iniciais(animal.nome)}
-            </span>
-          </div>
+          {animal.foto ? (
+            <img
+              src={urlFor(animal.foto)}
+              alt={animal.foto.alt ?? `Foto de ${animal.nome}`}
+              className="h-72 w-full object-cover"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="flex h-56 items-center justify-center bg-gradient-to-br from-laranja-claro via-creme to-laranja/30"
+            >
+              <span className="flex h-24 w-24 items-center justify-center rounded-full bg-terracota text-4xl font-extrabold text-white shadow">
+                {iniciais(animal.nome)}
+              </span>
+            </div>
+          )}
 
           <div className="space-y-6 p-6 sm:p-8">
             <div className="flex items-start justify-between gap-2">
@@ -104,7 +115,7 @@ export default function AnimalDetalhe({ animal }: { animal: Animal }) {
 
             <div className="flex flex-col gap-3 sm:flex-row">
               <a
-                href={whatsappAdocaoUrl(animal.nome)}
+                href={whatsappAdocaoUrl(contato.whatsappNumero, animal.nome)}
                 target="_blank"
                 rel="noreferrer"
                 className="flex-1 rounded-full bg-terracota px-5 py-2.5 text-center text-sm font-bold text-white shadow hover:bg-terracota-dark"
@@ -121,11 +132,7 @@ export default function AnimalDetalhe({ animal }: { animal: Animal }) {
               </a>
             </div>
 
-            <p className="text-xs text-preto/50">
-              Dados fictícios para validação do layout. Adoção para maiores de 18
-              anos, mediante análise do interessado e assinatura do Termo de
-              Adoção Responsável.
-            </p>
+            <p className="text-xs text-preto/50">{pagina.adocaoNota}</p>
           </div>
         </article>
       </div>
