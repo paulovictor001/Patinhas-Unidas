@@ -53,8 +53,6 @@ const memas = [
     quemSomosTitulo: 'Um pequeno grupo com um grande propósito',
     quemSomosDescricao:
       'A Patinhas Unidas é formada por protetores que resgatam, cuidam e encaminham animais para adoção responsável.',
-    quemSomosChamada:
-      'Acompanhe o dia a dia dos nossos animais, resgates e campanhas no nosso Instagram oficial.',
     quemSomosCartoes: [
       {
         _key: 'o-que-fazemos',
@@ -103,6 +101,48 @@ const memas = [
     contatoDescricao: 'Hoje o principal canal é o Instagram. Chame também pelo WhatsApp ou email.',
     rodapeResumo: 'Resgate, cuidado e adoção responsável.',
     rodapeDireitos: 'Todos os direitos reservados.'
+  },
+  {
+    _id: 'paginaAdocao',
+    _type: 'paginaAdocao',
+    listaEyebrow: 'Adoção',
+    listaTitulo: 'Animais disponíveis para adoção',
+    listaDescricao:
+      'Conheça os animais do nosso espaço. Use os filtros para encontrar seu novo companheiro.',
+    porQueAdotarTitulo: 'Por que adotar?',
+    porQueAdotarDescricao:
+      'Adotar salva duas vidas: a do animal que ganha um lar e a do próximo que ocupa seu lugar no espaço. Animais adotados passam por análise do interessado e Termo de Adoção Responsável.',
+    processoEyebrow: 'Como funciona',
+    processoTitulo: 'Processo de adoção',
+    processoDescricao:
+      'Entenda as etapas do processo de adoção antes de preencher o formulário.',
+    processoPassos: [
+      'Escolha um animal na lista e abra a página de detalhes.',
+      'Clique em adotar e preencha o formulário com seus dados.',
+      'Envie pelo WhatsApp e aguarde a análise da Patinhas Unidas.',
+      'Se aprovado, assine o Termo de Adoção Responsável.'
+    ],
+    formTitulo: 'Formulário de interesse em adoção',
+    formDescricao:
+      'Preencha seus dados para iniciar o processo. O preenchimento não significa aprovação automática.'
+  },
+  {
+    _id: 'paginaDoacao',
+    _type: 'paginaDoacao',
+    ajudaEyebrow: 'Doação',
+    ajudaTitulo: 'Como sua doação ajuda',
+    ajudaDescricao:
+      'Ração, remédios, castração e cuidados de saúde dependem de doações. Cada contribuição vira cuidado direto.',
+    formasTitulo: 'Como fazer uma doação',
+    formasDescricao: 'Você pode ajudar de duas formas principais.',
+    formasDinheiroTitulo: 'Doação em dinheiro',
+    formasDinheiroDescricao:
+      'Via Pix ou WhatsApp. Qualquer valor ajuda a manter alimentação, saúde e bem-estar.',
+    formasRecursosTitulo: 'Doação de recursos',
+    formasRecursosDescricao:
+      'Ração, medicamentos, coleiras, produtos de higiene e outros itens de cuidado. Chame no WhatsApp para combinar a entrega.',
+    pixTitulo: 'Doe via PIX',
+    pixDescricao: 'Escaneie o QR Code ou copie a chave abaixo.'
   }
 ]
 
@@ -144,9 +184,14 @@ const trabalhos = [
 const animais = [
   {
     slug: 'mel',
+    codigo: '100001',
     nome: 'Mel',
     tipo: 'cachorro',
+    idadeValor: 2,
+    idadeUnidade: 'anos',
     idade: '2 anos',
+    raca: 'SRD',
+    dataRegistro: '2025-01-10',
     sexo: 'fêmea',
     personalidade: 'Dócil e companheira',
     condicaoFisica: 'Porte médio, saudável',
@@ -157,9 +202,14 @@ const animais = [
   },
   {
     slug: 'thor',
+    codigo: '100002',
     nome: 'Thor',
     tipo: 'cachorro',
+    idadeValor: 1,
+    idadeUnidade: 'anos',
     idade: '1 ano',
+    raca: 'SRD',
+    dataRegistro: '2025-02-15',
     sexo: 'macho',
     personalidade: 'Brincalhão e cheio de energia',
     condicaoFisica: 'Porte grande, saudável',
@@ -170,9 +220,14 @@ const animais = [
   },
   {
     slug: 'mia',
+    codigo: '100003',
     nome: 'Mia',
     tipo: 'gato',
+    idadeValor: 8,
+    idadeUnidade: 'meses',
     idade: '8 meses',
+    raca: 'SRD',
+    dataRegistro: '2025-03-20',
     sexo: 'fêmea',
     personalidade: 'Carinhosa e tranquila',
     condicaoFisica: 'Pequeno porte, saudável',
@@ -183,9 +238,14 @@ const animais = [
   },
   {
     slug: 'simba',
+    codigo: '100004',
     nome: 'Simba',
     tipo: 'gato',
+    idadeValor: 3,
+    idadeUnidade: 'anos',
     idade: '3 anos',
+    raca: 'SRD',
+    dataRegistro: '2025-04-05',
     sexo: 'macho',
     personalidade: 'Calmo e independente',
     condicaoFisica: 'Porte médio, saudável',

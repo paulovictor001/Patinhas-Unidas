@@ -1,5 +1,6 @@
 import {defineConfig} from 'sanity'
 import {structureTool} from 'sanity/structure'
+import {ptBRLocale} from '@sanity/locale-pt-br'
 import {MinimalNavbar} from './components/MinimalNavbar'
 import {OnlyStructureToolMenu} from './components/OnlyStructureToolMenu'
 import {schemaTypes} from './schemaTypes'
@@ -12,7 +13,7 @@ export default defineConfig({
   projectId: 'jtzi0old',
   dataset: 'patinhas-unidas',
 
-  plugins: [structureTool({structure, title: 'Conteúdo'})],
+  plugins: [structureTool({structure, title: 'Conteúdo'}), ptBRLocale()],
 
   tasks: {
     enabled: false

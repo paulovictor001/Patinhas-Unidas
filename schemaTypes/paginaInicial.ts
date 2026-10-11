@@ -80,14 +80,26 @@ export const paginaInicial = defineType({
       group: 'hero',
       type: 'string'
     }),
-    ...secaoFields('quemSomos', 'Quem somos').map((f) => ({...f, group: 'quemSomos'})),
     defineField({
-      name: 'quemSomosChamada',
-      title: 'Quem somos — chamada do Instagram',
-      group: 'quemSomos',
-      type: 'text',
-      validation: (rule) => rule.required()
+      name: 'heroSlides',
+      title: 'Hero — carrossel de imagens',
+      description: 'Cada item pode ter um link opcional para redirecionar o usuário.',
+      group: 'hero',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          type: 'object',
+          fields: [
+            defineField({name: 'imagem', title: 'Imagem', type: 'image', options: {hotspot: true}, validation: (r) => r.required()}),
+            defineField({name: 'titulo', title: 'Título', type: 'string'}),
+            defineField({name: 'descricao', title: 'Descrição', type: 'string'}),
+            defineField({name: 'linkRota', title: 'Link (rota ou URL)', description: 'Ex. /animais, /doacao ou https://…', type: 'string'}),
+            defineField({name: 'linkRotulo', title: 'Rótulo do link', type: 'string'})
+          ]
+        })
+      ]
     }),
+    ...secaoFields('quemSomos', 'Quem somos').map((f) => ({...f, group: 'quemSomos'})),
     defineField({
       name: 'quemSomosCartoes',
       title: 'Quem somos — cartões',
@@ -103,6 +115,15 @@ export const paginaInicial = defineType({
           ]
         })
       ]
+    }),
+    defineField({
+      name: 'quemSomosImagem',
+      title: 'Quem somos — imagem',
+      description: 'Imagem do lado direito da seção. Texto fica à esquerda.',
+      group: 'quemSomos',
+      type: 'image',
+      options: {hotspot: true},
+      fields: [defineField({name: 'alt', title: 'Texto alternativo', type: 'string'})]
     }),
     ...secaoFields('objetivos', 'Objetivos').map((f) => ({...f, group: 'secoes'})),
     ...secaoFields('trabalhos', 'Trabalhos').map((f) => ({...f, group: 'secoes'})),

@@ -3,7 +3,7 @@ import {CogIcon} from '@sanity/icons/Cog'
 import {DocumentIcon} from '@sanity/icons/Document'
 import {LinkIcon} from '@sanity/icons/Link'
 
-const SINGLETONS = ['paginaInicial', 'site', 'contato']
+const SINGLETONS = ['paginaInicial', 'paginaAdocao', 'paginaDoacao', 'site', 'contato']
 const EXPLICIT_LISTS = ['animal', 'objetivo', 'trabalho', 'usoDoacao', 'passoDoacao']
 
 function singleton(
@@ -22,7 +22,9 @@ export const structure: StructureResolver = (S) =>
   S.list()
     .title('Conteúdo')
     .items([
-      singleton(S, 'paginaInicial', 'Conteúdo do site', DocumentIcon),
+      singleton(S, 'paginaInicial', 'Página inicial', DocumentIcon),
+      singleton(S, 'paginaAdocao', 'Adoção (página)', DocumentIcon),
+      singleton(S, 'paginaDoacao', 'Doação (página)', DocumentIcon),
       singleton(S, 'site', 'Site', CogIcon),
       singleton(S, 'contato', 'Contato', LinkIcon),
       S.divider(),
