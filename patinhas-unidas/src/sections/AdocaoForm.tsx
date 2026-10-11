@@ -7,7 +7,7 @@ const inputClass =
   "w-full rounded-xl border border-marrom/20 bg-branco px-4 py-2.5 text-sm text-preto placeholder:text-preto/40 focus:border-terracota focus:outline-none focus:ring-2 focus:ring-terracota/20";
 
 export default function AdocaoForm({ animal }: { animal: Animal }) {
-  const { contato } = useSiteContent();
+  const { contato, paginaAdocao } = useSiteContent();
   const [nomeCompleto, setNomeCompleto] = useState("");
   const [apelido, setApelido] = useState("");
   const [rgCpf, setRgCpf] = useState("");
@@ -17,7 +17,7 @@ export default function AdocaoForm({ animal }: { animal: Animal }) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const url = whatsappAdocaoFormUrl(contato.whatsappNumero, animal.nome, animal.id, {
+    const url = whatsappAdocaoFormUrl(contato.whatsappNumero, animal.nome, animal.codigo, {
       nomeCompleto: nomeCompleto.trim(),
       apelido: apelido.trim(),
       rgCpf: rgCpf.trim(),
@@ -42,20 +42,19 @@ export default function AdocaoForm({ animal }: { animal: Animal }) {
           <div className="space-y-6 p-6 sm:p-8">
             <div>
               <p className="text-xs font-extrabold uppercase tracking-widest text-terracota">
-                Formulário de interesse em adoção
+                {paginaAdocao.formTitulo}
               </p>
               <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-preto">
                 Quero adotar {animal.tipo === "gato" ? "esta" : "este"} {animal.tipo}:{" "}
                 {animal.nome}
               </h1>
               <p className="mt-2 text-sm capitalize text-preto/60">
-                {animal.tipo} • {animal.idade} • {animal.sexo} • Identificação: {animal.id}
+                {animal.tipo} • {animal.idade} • {animal.sexo} • Código: {animal.codigo}
               </p>
             </div>
 
             <p className="rounded-2xl bg-creme p-4 text-sm text-preto/70">
-              Preencha seus dados para iniciar o processo de adoção de {animal.nome}. O
-              preenchimento deste formulário{" "}
+              {paginaAdocao.formDescricao} O preenchimento deste formulário{" "}
               <strong>não significa aprovação automática da adoção</strong>. Após o envio
               das informações pelo WhatsApp, a Patinhas Unidas vai analisar o seu perfil e
               dará continuidade ao processo caso a adoção seja aprovada, com a assinatura

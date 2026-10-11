@@ -5,11 +5,21 @@ import {
   comoUtilizamos as comoUtilizamosFallback,
   contato as contatoFallback,
   objetivos as objetivosFallback,
+  paginaAdocaoFallback,
+  paginaDoacaoFallback,
   passosDoacao as passosDoacaoFallback,
   site as siteFallback,
   trabalhos as trabalhosFallback,
   type Animal,
 } from "../data/content";
+
+export interface HeroSlide {
+  imagem?: {asset: {_ref: string; _type: string}; alt?: string};
+  titulo?: string;
+  descricao?: string;
+  linkRota?: string;
+  linkRotulo?: string;
+}
 
 export interface PaginaInicial {
   heroTituloA: string;
@@ -18,10 +28,11 @@ export interface PaginaInicial {
   heroObservacao: string;
   heroCartaoTexto: string;
   heroCartaoLegenda: string;
+  heroSlides: HeroSlide[];
   quemSomosEyebrow: string;
   quemSomosTitulo: string;
   quemSomosDescricao: string;
-  quemSomosChamada: string;
+  quemSomosImagem?: {asset: {_ref: string; _type: string}; alt?: string};
   quemSomosCartoes: { titulo: string; descricao: string }[];
   objetivosEyebrow: string;
   objetivosTitulo: string;
@@ -50,6 +61,34 @@ export interface PaginaInicial {
   rodapeDireitos: string;
 }
 
+export interface PaginaAdocao {
+  listaEyebrow: string;
+  listaTitulo: string;
+  listaDescricao: string;
+  porQueAdotarTitulo: string;
+  porQueAdotarDescricao: string;
+  processoEyebrow: string;
+  processoTitulo: string;
+  processoDescricao: string;
+  processoPassos: string[];
+  formTitulo: string;
+  formDescricao: string;
+}
+
+export interface PaginaDoacao {
+  ajudaEyebrow: string;
+  ajudaTitulo: string;
+  ajudaDescricao: string;
+  formasTitulo: string;
+  formasDescricao: string;
+  formasDinheiroTitulo: string;
+  formasDinheiroDescricao: string;
+  formasRecursosTitulo: string;
+  formasRecursosDescricao: string;
+  pixTitulo: string;
+  pixDescricao: string;
+}
+
 export interface ContatoResolved {
   instagramUrl: string;
   instagramLabel: string;
@@ -70,6 +109,8 @@ export interface SiteContent {
   comoUtilizamos: { titulo: string; descricao: string }[];
   passosDoacao: string[];
   pagina: PaginaInicial;
+  paginaAdocao: PaginaAdocao;
+  paginaDoacao: PaginaDoacao;
   loading: boolean;
 }
 
@@ -81,12 +122,11 @@ const paginaFallback: PaginaInicial = {
     "(Textos e números desta Etapa 1 são fictícios, para validar layout e experiência.)",
   heroCartaoTexto: "{n} animais no espaço aguardando um lar",
   heroCartaoLegenda: "Foto e número fictícios — substitua pelos registros reais.",
+  heroSlides: [],
   quemSomosEyebrow: "Quem somos",
   quemSomosTitulo: "Um pequeno grupo com um grande propósito",
   quemSomosDescricao:
     "A Patinhas Unidas é formada por protetores que resgatam, cuidam e encaminham animais para adoção responsável.",
-  quemSomosChamada:
-    "Acompanhe o dia a dia dos nossos animais, resgates e campanhas no nosso Instagram oficial.",
   quemSomosCartoes: [
     {
       titulo: "O que fazemos",
@@ -149,7 +189,9 @@ const QUERY = /* groq */ `{
   "pagina": *[_id == "paginaInicial"][0]{
     heroTituloA, heroTituloDestaque, heroTituloB, heroObservacao,
     heroCartaoTexto, heroCartaoLegenda,
-    quemSomosEyebrow, quemSomosTitulo, quemSomosDescricao, quemSomosChamada,
+    heroSlides[]{ imagem, titulo, descricao, linkRota, linkRotulo },
+    quemSomosEyebrow, quemSomosTitulo, quemSomosDescricao,
+    quemSomosImagem,
     quemSomosCartoes[]{ "titulo": titulo, "descricao": descricao },
     objetivosEyebrow, objetivosTitulo, objetivosDescricao,
     trabalhosEyebrow, trabalhosTitulo, trabalhosDescricao,
@@ -163,8 +205,22 @@ const QUERY = /* groq */ `{
   "objetivos": *[_type == "objetivo"] | order(ordem asc, _id asc){ "texto": texto },
   "trabalhos": *[_type == "trabalho"] | order(ordem asc, _id asc){ titulo, descricao },
   "animais": *[_type == "animal" && disponivel != false] | order(ordem asc, nome asc){
-    nome, "slug": slug.current, tipo, idade, sexo, personalidade,
+    nome, "slug": slug.current, codigo, tipo, idade, idadeValor, idadeUnidade,
+    raca, dataRegistro, sexo, personalidade,
     condicaoFisica, saude, castrado, vermifugado, descricaoCurta, foto
+  },
+  "paginaAdocao": *[_id == "paginaAdocao"][0]{
+    listaEyebrow, listaTitulo, listaDescricao,
+    porQueAdotarTitulo, porQueAdotarDescricao,
+    processoEyebrow, processoTitulo, processoDescricao, processoPassos,
+    formTitulo, formDescricao
+  },
+  "paginaDoacao": *[_id == "paginaDoacao"][0]{
+    ajudaEyebrow, ajudaTitulo, ajudaDescricao,
+    formasTitulo, formasDescricao,
+    formasDinheiroTitulo, formasDinheiroDescricao,
+    formasRecursosTitulo, formasRecursosDescricao,
+    pixTitulo, pixDescricao
   },
   "usos": *[_type == "usoDoacao"] | order(ordem asc, _id asc){ titulo, descricao },
   "passos": *[_type == "passoDoacao"] | order(ordem asc, _id asc){ "texto": texto }
@@ -173,8 +229,13 @@ const QUERY = /* groq */ `{
 interface CmsAnimal {
   nome: string;
   slug?: string;
+  codigo?: string;
   tipo: Animal["tipo"];
-  idade: string;
+  idade?: string;
+  idadeValor?: number;
+  idadeUnidade?: Animal["idadeUnidade"];
+  raca?: string;
+  dataRegistro?: string;
   sexo: Animal["sexo"];
   personalidade: string;
   condicaoFisica: string;
@@ -201,12 +262,12 @@ export interface DadosAdocao {
 export function whatsappAdocaoFormUrl(
   numero: string,
   nomeAnimal: string,
-  idAnimal: string,
+  codigoAnimal: string,
   dados: DadosAdocao
 ): string {
   const texto = [
     `Olá! Quero adotar o(a) ${nomeAnimal} 🐾`,
-    `Identificação do animal: ${idAnimal}`,
+    `Código do animal: ${codigoAnimal}`,
     "---",
     `Nome completo: ${dados.nomeCompleto}`,
     `Apelido: ${dados.apelido}`,
@@ -228,6 +289,8 @@ export function useSiteContent(): SiteContent {
     comoUtilizamos: comoUtilizamosFallback,
     passosDoacao: passosDoacaoFallback,
     pagina: paginaFallback,
+    paginaAdocao: paginaAdocaoFallback,
+    paginaDoacao: paginaDoacaoFallback,
   });
   const [loading, setLoading] = useState(true);
 
@@ -257,20 +320,29 @@ export function useSiteContent(): SiteContent {
             : prev.contato;
           const animais: Animal[] =
             Array.isArray(cms.animais) && cms.animais.length > 0
-              ? (cms.animais as CmsAnimal[]).map((a) => ({
-                  id: a.slug ?? a.nome.toLowerCase(),
-                  nome: a.nome,
-                  tipo: a.tipo,
-                  idade: a.idade,
-                  sexo: a.sexo,
-                  personalidade: a.personalidade,
-                  condicaoFisica: a.condicaoFisica,
-                  saude: a.saude,
-                  castrado: a.castrado ?? false,
-                  vermifugado: a.vermifugado ?? false,
-                  descricaoCurta: a.descricaoCurta,
-                  foto: a.foto,
-                }))
+              ? (cms.animais as CmsAnimal[]).map((a) => {
+                  const idadeValor = typeof a.idadeValor === "number" ? a.idadeValor : 0;
+                  const idadeUnidade = a.idadeUnidade ?? "anos";
+                  return {
+                    id: a.slug ?? a.nome.toLowerCase(),
+                    codigo: a.codigo ?? "000000",
+                    nome: a.nome,
+                    tipo: a.tipo,
+                    idade: a.idade ?? `${idadeValor} ${idadeUnidade}`,
+                    idadeValor,
+                    idadeUnidade,
+                    raca: a.raca ?? "SRD",
+                    dataRegistro: a.dataRegistro ?? "",
+                    sexo: a.sexo,
+                    personalidade: a.personalidade,
+                    condicaoFisica: a.condicaoFisica,
+                    saude: a.saude,
+                    castrado: a.castrado ?? false,
+                    vermifugado: a.vermifugado ?? false,
+                    descricaoCurta: a.descricaoCurta,
+                    foto: a.foto,
+                  };
+                })
               : prev.animais;
           return {
             site: cms.site ?? prev.site,
@@ -298,6 +370,22 @@ export function useSiteContent(): SiteContent {
                   ),
                 }
               : prev.pagina,
+            paginaAdocao: cms.paginaAdocao
+              ? {
+                  ...paginaAdocaoFallback,
+                  ...Object.fromEntries(
+                    Object.entries(cms.paginaAdocao).filter(([, v]) => v !== null && v !== undefined)
+                  ),
+                }
+              : prev.paginaAdocao,
+            paginaDoacao: cms.paginaDoacao
+              ? {
+                  ...paginaDoacaoFallback,
+                  ...Object.fromEntries(
+                    Object.entries(cms.paginaDoacao).filter(([, v]) => v !== null && v !== undefined)
+                  ),
+                }
+              : prev.paginaDoacao,
           };
         });
       })

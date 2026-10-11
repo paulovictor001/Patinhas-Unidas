@@ -1,6 +1,7 @@
 import { Navigate, useParams } from "react-router";
 import { useSiteContent } from "../lib/useSiteContent";
 import AdocaoForm from "../sections/AdocaoForm";
+import ProcessoAdocao from "../sections/ProcessoAdocao";
 
 export default function AdocaoPage() {
   const { id } = useParams();
@@ -12,5 +13,12 @@ export default function AdocaoPage() {
     return <Navigate to="/" replace />;
   }
 
-  return <AdocaoForm animal={animal} />;
+  return (
+    <div className="bg-creme">
+      <div className="mx-auto max-w-3xl px-4 pt-10 sm:px-6">
+        <ProcessoAdocao />
+      </div>
+      <AdocaoForm animal={animal} />
+    </div>
+  );
 }

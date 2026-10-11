@@ -1,34 +1,28 @@
-import SectionHeading from "../components/SectionHeading";
 import filhote from "../assets/filhote.jpg";
+import { urlFor } from "../lib/sanity";
 import { useSiteContent } from "../lib/useSiteContent";
 
 export default function QuemSomos() {
-  const { pagina, contato } = useSiteContent();
+  const { pagina } = useSiteContent();
+  const imagem = pagina.quemSomosImagem;
 
   return (
     <section id="quem-somos" className="scroll-mt-20 bg-branco">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-        <SectionHeading
-          eyebrow={pagina.quemSomosEyebrow}
-          title={pagina.quemSomosTitulo}
-          description={pagina.quemSomosDescricao}
-        />
         <div className="mb-8 grid items-center gap-6 md:grid-cols-2">
           <img
-            src={filhote}
-            alt="Ilustração de um filhote marrom e branco"
-            className="mx-auto h-64 w-64 rounded-3xl border border-marrom/10 bg-creme object-cover shadow-sm"
+            src={imagem ? urlFor(imagem) : filhote}
+            alt={imagem?.alt ?? "Ilustração de um filhote marrom e branco"}
+            className="aspect-[4/3] h-auto w-full rounded-3xl border border-marrom/10 bg-creme object-cover shadow-sm"
           />
-          <div className="space-y-3 text-center md:text-left">
-            <p className="text-base text-preto/70">{pagina.quemSomosChamada}</p>
-            <a
-              href={contato.instagramUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-block rounded-full bg-terracota px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-terracota-dark"
-            >
-              Seguir {contato.instagramLabel}
-            </a>
+          <div className="text-center md:text-left">
+            <p className="mb-2 text-xs font-extrabold uppercase tracking-[0.2em] text-terracota">
+              {pagina.quemSomosEyebrow}
+            </p>
+            <h2 className="text-2xl font-extrabold tracking-tight text-preto sm:text-3xl">
+              {pagina.quemSomosTitulo}
+            </h2>
+            <p className="mt-3 text-base text-preto/70">{pagina.quemSomosDescricao}</p>
           </div>
         </div>
         <div className="grid gap-6 md:grid-cols-3">

@@ -1,71 +1,99 @@
-import { Link } from "react-router";
-import logo from "../assets/logo.png";
+import { useEffect, useState } from "react";
+import filhote from "../assets/filhote.jpg";
+import fundo from "../assets/fundo.jfif";
+import heroImg from "../assets/hero.png";
+import { urlFor } from "../lib/sanity";
 import { useSiteContent } from "../lib/useSiteContent";
 
+const fallbackSlides: { src: string; alt: string }[] = [
+  { src: fundo, alt: "Foto da Patinhas Unidas" },
+  { src: heroImg, alt: "Foto da Patinhas Unidas" },
+  { src: filhote, alt: "Filhote marrom e branco" },
+];
+
 export default function Hero() {
-  const { site, pagina, animais } = useSiteContent();
-  const cartaoTexto = pagina.heroCartaoTexto.includes("{n}")
-    ? pagina.heroCartaoTexto.replace("{n}", String(animais.length))
-    : pagina.heroCartaoTexto;
+  const { pagina } = useSiteContent();
+  const cmsSlides = (pagina.heroSlides ?? []).filter((s) => s.imagem);
+  const [indice, setIndice] = useState(0);
+
+  const total = cmsSlides.length > 0 ? cmsSlides.length : fallbackSlides.length;
+  const ativo = total > 0 ? indice % total : 0;
+
+  useEffect(() => {
+    if (total < 2) return;
+    const reduzMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduzMovimento) return;
+    const id = window.setInterval(() => setIndice((i) => (i + 1) % total), 6000);
+    return () => window.clearInterval(id);
+  }, [total]);
+
+  function slideSrc(i: number): { src: string; alt: string } {
+    if (cmsSlides.length > 0) {
+      const slide = cmsSlides[i % cmsSlides.length];
+      return {
+        src: slide.imagem ? urlFor(slide.imagem) : "",
+        alt: slide.titulo ?? slide.imagem?.alt ?? "Foto do carrossel Patinhas Unidas",
+      };
+    }
+    return fallbackSlides[i % fallbackSlides.length];
+  }
 
   return (
-    <section id="inicio" className="scroll-mt-20 bg-creme">
-      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:py-20">
-        <div className="space-y-5">
-          <p className="inline-block rounded-full bg-laranja/15 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-marrom">
-            {site.tagline}
-          </p>
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight text-preto sm:text-5xl">
-            {pagina.heroTituloA}{" "}
-            <span className="text-terracota">{pagina.heroTituloDestaque}</span>{" "}
-            {pagina.heroTituloB}
-          </h1>
-          <p className="max-w-xl text-lg text-preto/70">{site.descricao}</p>
-          {pagina.heroObservacao && (
-            <p className="text-sm text-preto/50">{pagina.heroObservacao}</p>
-          )}
-          <div className="flex flex-wrap gap-3">
-            <Link
-              to="/#trabalhos"
-              className="rounded-full border-2 border-marrom px-5 py-2.5 text-sm font-bold text-marrom hover:bg-marrom hover:text-creme"
-            >
-              Conheça nosso trabalho
-            </Link>
-            <Link
-              to="/#doacao"
-              className="rounded-full bg-terracota px-5 py-2.5 text-sm font-bold text-white shadow hover:bg-terracota-dark"
-            >
-              Doe
-            </Link>
-            <Link
-              to="/#adocao"
-              className="rounded-full bg-laranja px-5 py-2.5 text-sm font-bold text-preto shadow hover:brightness-95"
-            >
-              Ver animais para adoção
-            </Link>
-          </div>
-        </div>
+    <section
+      id="inicio"
+      aria-roledescription="carrossel"
+      aria-label="Fotos da Patinhas Unidas"
+      className="relative h-[60vh] max-h-[640px] min-h-[420px] w-full scroll-mt-20 overflow-hidden bg-creme"
+    >
+      {Array.from({ length: total }, (_, i) => {
+        const { src, alt } = slideSrc(i);
+        const visivel = i === ativo;
+        return (
+          <img
+            key={i}
+            src={src}
+            alt={alt}
+            aria-hidden={!visivel}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+              visivel ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        );
+      })}
 
-        <div className="flex justify-center">
-          <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-marrom/10 bg-branco p-6 text-center shadow-sm">
-            <img
-              src={logo}
-              alt="Logo Patinhas Unidas PP com cachorro e gato"
-              className="mx-auto h-56 w-56 rounded-2xl bg-white object-contain"
-            />
-            <p className="mt-4 text-sm font-bold text-marrom">{cartaoTexto}</p>
-            {pagina.heroCartaoLegenda && (
-              <p className="text-xs text-preto/60">{pagina.heroCartaoLegenda}</p>
-            )}
-            <Link
-              to="/#adocao"
-              className="mt-4 inline-block rounded-full bg-marrom px-5 py-2 text-sm font-bold text-creme hover:bg-marrom-dark"
-            >
-              Conhecer os animais
-            </Link>
+      {total > 1 && (
+        <>
+          <button
+            type="button"
+            aria-label="Foto anterior"
+            onClick={() => setIndice((i) => (i - 1 + total) % total)}
+            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-preto/40 px-3 py-2 text-lg font-bold text-creme backdrop-blur hover:bg-preto/60"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            aria-label="Próxima foto"
+            onClick={() => setIndice((i) => (i + 1) % total)}
+            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-preto/40 px-3 py-2 text-lg font-bold text-creme backdrop-blur hover:bg-preto/60"
+          >
+            ›
+          </button>
+          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
+            {Array.from({ length: total }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Ir para a foto ${i + 1}`}
+                onClick={() => setIndice(i)}
+                className={`h-2.5 w-2.5 rounded-full ${
+                  i === ativo ? "bg-creme" : "bg-creme/40"
+                }`}
+              />
+            ))}
           </div>
-        </div>
-      </div>
+        </>
+      )}
     </section>
   );
 }

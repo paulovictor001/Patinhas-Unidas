@@ -1,6 +1,10 @@
 import { createClient } from "@sanity/client";
 import imageUrlBuilder from "@sanity/image-url";
-import type { Animal } from "../data/content";
+
+interface SanityImage {
+  asset: {_ref: string; _type: string};
+  alt?: string;
+}
 
 const projectId =
   import.meta.env.VITE_SANITY_PROJECT_ID ?? "jtzi0old";
@@ -15,6 +19,6 @@ export const sanityClient = createClient({
 
 const builder = imageUrlBuilder(sanityClient);
 
-export function urlFor(source: NonNullable<Animal["foto"]>): string {
+export function urlFor(source: SanityImage): string {
   return builder.image(source).width(800).auto("format").url();
 }

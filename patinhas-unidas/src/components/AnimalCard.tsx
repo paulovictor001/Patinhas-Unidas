@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import type { Animal } from "../data/content";
+import { idadeTexto, type Animal } from "../data/content";
 import { urlFor } from "../lib/sanity";
 
 function iniciais(nome: string): string {
@@ -28,8 +28,9 @@ export default function AnimalCard({ animal }: { animal: Animal }) {
       )}
       <div className="space-y-2 p-6 text-center sm:p-8">
         <h3 className="text-2xl font-extrabold text-preto">{animal.nome}</h3>
+        <p className="text-sm font-bold text-preto/50">Código {animal.codigo}</p>
         <p className="text-base text-preto/60">
-          {animal.idade} • {animal.sexo}
+          {idadeTexto(animal)} • {animal.sexo} • {animal.raca}
         </p>
         <Link
           to={`/animal/${animal.id}`}
