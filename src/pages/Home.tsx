@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import AdocaoPreview from "../sections/AdocaoPreview";
 import ComoUtilizamos from "../sections/ComoUtilizamos";
 import Contato from "../sections/Contato";
 import Hero from "../sections/Hero";
@@ -13,6 +14,7 @@ export default function Home() {
       <QuemSomos />
       <Objetivos />
       <Trabalhos />
+      <AdocaoPreview />
       <section aria-label="Chamadas para adoção e doação" className="bg-creme">
         <div className="mx-auto grid max-w-6xl gap-4 px-4 py-14 sm:px-6 md:grid-cols-2">
           <div className="rounded-2xl border border-marrom/10 bg-branco p-6 text-center shadow-sm">
