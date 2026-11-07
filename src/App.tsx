@@ -5,6 +5,7 @@ import ScrollManager from "./components/ScrollManager";
 import AnimalPage from "./pages/AnimalPage";
 import AdocaoPage from "./pages/AdocaoPage";
 import AnimaisPage from "./pages/AnimaisPage";
+import DenunciasPage from "./pages/DenunciasPage";
 import DoacaoPage from "./pages/DoacaoPage";
 import VoluntariadoPage from "./pages/VoluntariadoPage";
 import Home from "./pages/Home";
@@ -21,6 +22,7 @@ function App() {
             <Route path="/animais" element={<AnimaisPage />} />
             <Route path="/doacao" element={<DoacaoPage />} />
             <Route path="/voluntariado" element={<VoluntariadoPage />} />
+            <Route path="/denuncias" element={<DenunciasPage />} />
             <Route path="/animal/:id" element={<AnimalPage />} />
             <Route path="/animal/:id/adotar" element={<AdocaoPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
