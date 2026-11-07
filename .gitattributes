@@ -1,0 +1,2 @@
+# PDFs são binários: não aplicar conversão de fim de linha (LF/CRLF).
+*.pdf binary

@@ -121,6 +121,65 @@ export interface PaginaDoacao {
   pixQrCode?: Imagem;
 }
 
+export interface CanalDenuncia {
+  titulo: string;
+  /** Número, sigla ou serviço que identifica o canal. */
+  contato: string;
+  descricao: string;
+  quandoUsar: string;
+  /** Quando informado, o card exibe um link `tel:`. */
+  telefone?: string;
+  /** Chave do ícone mapeada em `DenunciasPage`. */
+  icone: string;
+}
+
+export interface SecaoInformacao {
+  titulo: string;
+  itens: string[];
+}
+
+export interface PassoDenuncia {
+  titulo: string;
+  descricao: string;
+}
+
+export interface PaginaDenuncias {
+  heroSelo: string;
+  heroTitulo: string;
+  heroDestaque: string;
+  heroDescricao: string;
+  heroImagem?: Imagem;
+  heroTopicos: string[];
+  porQueTitulo: string;
+  porQueDescricao: string;
+  porQueCartoes: { titulo: string; descricao: string; icone: string }[];
+  porQueDestaque: string;
+  porQueComplemento: string;
+  canaisTitulo: string;
+  canaisDescricao: string;
+  canais: CanalDenuncia[];
+  canaisAviso: string;
+  passosTitulo: string;
+  passosDescricao: string;
+  passos: PassoDenuncia[];
+  informacoesTitulo: string;
+  informacoesDescricao: string;
+  informacoesSecoes: SecaoInformacao[];
+  informacoesNota: string;
+  checklistTitulo: string;
+  checklistDescricao: string;
+  checklistArquivo: string;
+  checklistBotao: string;
+  checklistItens: string[];
+  checklistInfo: string;
+  ajudaTitulo: string;
+  ajudaDescricao: string;
+  ajudaTopicos: string[];
+  ajudaBotao: string;
+  ajudaMensagem: string;
+  ajudaNota: string;
+}
+
 export const site = {
   nome: "Patinhas Unidas PP",
   tagline: "Resgate, cuidado e adoção responsável",
@@ -139,6 +198,7 @@ export interface SiteContent {
   pagina: PaginaInicial;
   paginaAdocao: PaginaAdocao;
   paginaDoacao: PaginaDoacao;
+  paginaDenuncias: PaginaDenuncias;
 }
 
 export const navItems: NavItem[] = [
@@ -149,6 +209,7 @@ export const navItems: NavItem[] = [
   { href: "/animais", label: "Adoção" },
   { href: "/doacao", label: "Doação" },
   { href: "/voluntariado", label: "Voluntariado" },
+  { href: "/denuncias", label: "Denúncias" },
   { href: "/#transparencia", label: "Transparência" },
   { href: "/#contato", label: "Contato" },
 ];
@@ -177,6 +238,7 @@ export const siteMenu: MenuLink[] = [
     ],
   },
   { href: "/voluntariado", label: "Voluntariado" },
+  { href: "/denuncias", label: "Denúncias" },
   { href: "/#contato", label: "Contato" },
 ];
 
@@ -422,6 +484,225 @@ export const paginaVoluntariado = {
   formTitulo: "Preencha e seja voluntário",
   formDescricao:
     "Conte pra gente como você quer ajudar. O preenchimento não significa vínculo automático.",
+};
+
+// Página de denúncias: guia educativo e canal de apoio. Os canais oficiais
+// são genéricos e nacionais/estaduais — confirme a disponibilidade no
+// município antes de publicar (não há números ou endereços inventados aqui).
+export const paginaDenuncias: PaginaDenuncias = {
+  heroSelo: "Denúncias de maus-tratos",
+  heroTitulo: "Denunciar é um ato de cuidado.",
+  heroDestaque: "Sua voz pode salvar uma vida.",
+  heroDescricao:
+    "Maus-tratos não são normais e não devem ser ignorados. Reunimos o passo a passo, os canais oficiais e o apoio que você precisa para agir com segurança.",
+  heroImagem: {
+    src: filhote,
+    alt: "Filhote resgatado, símbolo do cuidado da Patinhas Unidas",
+  },
+  heroTopicos: [
+    "Orientação passo a passo",
+    "Acolhimento sem julgamentos",
+    "Canais oficiais de denúncia",
+  ],
+  porQueTitulo: "Por que denunciar?",
+  porQueDescricao:
+    "A denúncia interrompe o sofrimento e responsabiliza quem maltrata. Quando ninguém age, a violência tende a continuar.",
+  porQueCartoes: [
+    {
+      titulo: "Interrompe o sofrimento",
+      descricao:
+        "Uma denúncia pode fazer com que o animal receba cuidado e saia de uma situação de risco.",
+      icone: "coracao",
+    },
+    {
+      titulo: "Protege quem não pode falar",
+      descricao:
+        "Animais dependem de nós. Sua atitude pode ser a única chance de ajuda que eles terão.",
+      icone: "escudo",
+    },
+    {
+      titulo: "Rompe o ciclo da violência",
+      descricao:
+        "A omissão mantém as situações acontecendo. Denunciar contribui para que elas não se repitam.",
+      icone: "pata",
+    },
+  ],
+  porQueDestaque: "Denunciar não é exagero: é responsabilidade coletiva.",
+  porQueComplemento:
+    "Maus-tratos a cães e gatos é crime previsto na Lei de Crimes Ambientais (Lei 9.605/1998), com penas ampliadas pela Lei 14.064/2020. Ainda assim, muitas situações seguem acontecendo por falta de denúncia. Fique atento a sinais como abandono, agressão, privação de água e comida, corrente curta, falta de abrigo e exploração.",
+  canaisTitulo: "Canais de denúncia",
+  canaisDescricao:
+    "Escolha o canal mais adequado à situação. Em casos de risco imediato, a prioridade é a Polícia Militar.",
+  canais: [
+    {
+      titulo: "Polícia Militar",
+      contato: "190",
+      descricao:
+        "Atendimento de emergências e flagrantes de maus-tratos em andamento.",
+      quandoUsar:
+        "Quando o animal está em perigo imediato ou a agressão está acontecendo.",
+      telefone: "190",
+      icone: "escudo",
+    },
+    {
+      titulo: "Disque Denúncia",
+      contato: "181",
+      descricao:
+        "Canal de denúncias anônimas, disponível em diversos estados.",
+      quandoUsar:
+        "Quando você prefere não se identificar ou a situação não é uma emergência.",
+      telefone: "181",
+      icone: "megafone",
+    },
+    {
+      titulo: "Delegacia Eletrônica de Proteção Animal",
+      contato: "DEPAI",
+      descricao:
+        "Registro online de denúncias de maus-tratos em estados que oferecem o serviço.",
+      quandoUsar:
+        "Para formalizar a denúncia com fotos, endereço e documentos, sem sair de casa.",
+      icone: "documento",
+    },
+    {
+      titulo: "Polícia Civil",
+      contato: "197",
+      descricao:
+        "Registro de boletim de ocorrência e acompanhamento da investigação.",
+      quandoUsar:
+        "Quando a denúncia precisa de registro formal ou você quer acompanhar o caso.",
+      telefone: "197",
+      icone: "delegacia",
+    },
+    {
+      titulo: "Ministério Público",
+      contato: "Promotoria do Meio Ambiente",
+      descricao:
+        "Recebe representações e atua na cobrança de providências dos órgãos públicos.",
+      quandoUsar:
+        "Quando a denúncia não foi atendida ou envolve omissão do poder público.",
+      icone: "balanca",
+    },
+    {
+      titulo: "Prefeitura e órgãos ambientais",
+      contato: "CCZ / Meio Ambiente",
+      descricao:
+        "Atuam em casos de animais soltos, abandonados ou em risco sanitário.",
+      quandoUsar:
+        "Para situações que envolvem recolhimento, fiscalização ou saúde pública.",
+      icone: "predio",
+    },
+  ],
+  canaisAviso:
+    "Canais e procedimentos podem variar conforme a cidade e o estado. Confirme a disponibilidade na sua região. Em caso de dúvida, fale com a Patinhas Unidas.",
+  passosTitulo: "Como fazer a denúncia",
+  passosDescricao:
+    "Organize as informações, escolha o canal e acompanhe o retorno. O processo é mais simples do que parece.",
+  passos: [
+    {
+      titulo: "Reúna o que souber",
+      descricao:
+        "Endereço, descrição, data e registros ajudam a localizar e entender a situação. Não precisa ter tudo.",
+    },
+    {
+      titulo: "Escolha o canal adequado",
+      descricao:
+        "Risco imediato: 190. Denúncia anônima: 181. Registro formal: delegacia ou DEPAI.",
+    },
+    {
+      titulo: "Registre a denúncia",
+      descricao:
+        "Descreva os fatos com clareza e informe o endereço. Guarde o número do protocolo, se houver.",
+    },
+    {
+      titulo: "Acompanhe e peça apoio",
+      descricao:
+        "Se não houver retorno, procure o Ministério Público ou fale com a Patinhas Unidas.",
+    },
+  ],
+  informacoesTitulo: "Informações que ajudam na denúncia",
+  informacoesDescricao:
+    "Quanto mais detalhes, mais fácil é localizar o animal e encaminhar a ocorrência. Mas lembre-se: você não precisa ter todas as informações para pedir ajuda.",
+  informacoesSecoes: [
+    {
+      titulo: "Localização",
+      itens: [
+        "Endereço completo ou ponto de referência",
+        "Bairro, cidade e, se possível, CEP",
+        "Nome do local (residência, comércio, terreno etc.)",
+      ],
+    },
+    {
+      titulo: "O que está acontecendo",
+      itens: [
+        "Descrição objetiva da situação observada",
+        "Há quanto tempo isso acontece, se souber",
+      ],
+    },
+    {
+      titulo: "Data e horário",
+      itens: [
+        "Data aproximada da ocorrência",
+        "Horário em que costuma acontecer",
+      ],
+    },
+    {
+      titulo: "Sobre o animal",
+      itens: [
+        "Espécie, porte e características (cor, pelagem, marcas)",
+        "Quantidade de animais envolvidos",
+        "Condições em que o animal se encontra",
+      ],
+    },
+    {
+      titulo: "Possível responsável",
+      itens: [
+        "Nome ou características de quem maltrata, se souber",
+        "Relação com o animal ou com o local",
+      ],
+    },
+    {
+      titulo: "Evidências",
+      itens: [
+        "Fotos e vídeos obtidos com segurança, sem se expor",
+        "Anotações, áudios ou outros registros",
+        "Nunca coloque sua segurança em risco para conseguir imagens",
+      ],
+    },
+    {
+      titulo: "Testemunhas",
+      itens: [
+        "Nome e contato de quem presenciou, se autorizado",
+        "Pessoas que podem confirmar a situação",
+      ],
+    },
+  ],
+  informacoesNota:
+    "Você não precisa ter todas as informações para procurar orientação. Se tiver apenas o endereço e uma descrição, já vale denunciar.",
+  checklistTitulo: "Checklist de denúncia",
+  checklistDescricao:
+    "Baixe o checklist em PDF, marque o que já reuniu e organize suas anotações antes de entrar em contato com um canal oficial.",
+  checklistArquivo: "/checklist-denuncia-patinhas-unidas.pdf",
+  checklistBotao: "Baixar checklist de denúncia",
+  checklistItens: [
+    "Campos para marcar as informações reunidas",
+    "Espaço para anotações e detalhes",
+    "Canais oficiais e dicas de segurança",
+    "Formato A4, para imprimir ou preencher no celular",
+  ],
+  checklistInfo: "PDF • 2 páginas • A4",
+  ajudaTitulo: "Precisa de ajuda? Conte com a Patinhas Unidas",
+  ajudaDescricao:
+    "Se você não sabe por onde começar, tem medo de denunciar ou ficou em dúvida sobre o que informar, fale com a nossa equipe. A orientação é gratuita e sem julgamentos.",
+  ajudaTopicos: [
+    "Ajuda a identificar o canal mais adequado para o seu caso",
+    "Orienta sobre as informações e os próximos passos",
+    "Acolhe quem está inseguro ou nunca fez uma denúncia",
+  ],
+  ajudaBotao: "Pedir ajuda pelo WhatsApp",
+  ajudaMensagem:
+    "Olá! Preciso de ajuda para fazer uma denúncia de maus-tratos contra animais.",
+  ajudaNota:
+    "Atendimento feito por voluntários. Em situações de emergência, ligue imediatamente para o 190.",
 };
 
 export function idadeTexto(animal: Pick<Animal, "idade" | "idadeValor" | "idadeUnidade">): string {

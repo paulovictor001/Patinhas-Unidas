@@ -4,6 +4,7 @@ import {
   contato,
   objetivos,
   paginaAdocao,
+  paginaDenuncias,
   paginaDoacao,
   paginaInicial,
   passosDoacao,
@@ -54,6 +55,11 @@ export interface DadosVoluntariado {
   mensagem: string;
 }
 
+/** Link de apoio para quem precisa de orientação antes de denunciar. */
+export function whatsappDenunciaUrl(numero: string, mensagem: string): string {
+  return whatsappLink(numero, mensagem);
+}
+
 export function whatsappVoluntariadoUrl(numero: string, dados: DadosVoluntariado): string {
   const texto = [
     "Olá! Quero ser voluntário(a) da Patinhas Unidas 🐾",
@@ -81,5 +87,6 @@ export function useSiteContent(): SiteContent {
     pagina: paginaInicial,
     paginaAdocao,
     paginaDoacao,
+    paginaDenuncias,
   };
 }
