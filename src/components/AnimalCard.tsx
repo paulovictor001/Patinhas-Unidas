@@ -1,6 +1,5 @@
 import { Link } from "react-router";
 import { idadeTexto, type Animal } from "../data/content";
-import { urlFor } from "../lib/sanity";
 
 function iniciais(nome: string): string {
   return nome.slice(0, 1).toUpperCase();
@@ -11,7 +10,7 @@ export default function AnimalCard({ animal }: { animal: Animal }) {
     <article className="overflow-hidden rounded-2xl border border-marrom/10 bg-branco shadow-sm transition hover:shadow-md">
       {animal.foto ? (
         <img
-          src={urlFor(animal.foto)}
+          src={animal.foto.src}
           alt={animal.foto.alt ?? `Foto de ${animal.nome}`}
           className="h-64 w-full object-cover"
           loading="lazy"

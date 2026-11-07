@@ -7,7 +7,6 @@ export default function ProcessoAdocao() {
   return (
     <div>
       <SectionHeading
-        eyebrow={paginaAdocao.processoEyebrow}
         title={paginaAdocao.processoTitulo}
         description={paginaAdocao.processoDescricao}
       />

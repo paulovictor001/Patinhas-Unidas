@@ -41,10 +41,7 @@ export default function AdocaoForm({ animal }: { animal: Animal }) {
         <div className="mt-4 overflow-hidden rounded-3xl border border-marrom/10 bg-branco shadow-sm">
           <div className="space-y-6 p-6 sm:p-8">
             <div>
-              <p className="text-xs font-extrabold uppercase tracking-widest text-terracota">
-                {paginaAdocao.formTitulo}
-              </p>
-              <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-preto">
+              <h1 className="text-3xl font-extrabold tracking-tight text-preto">
                 Quero adotar {animal.tipo === "gato" ? "esta" : "este"} {animal.tipo}:{" "}
                 {animal.nome}
               </h1>

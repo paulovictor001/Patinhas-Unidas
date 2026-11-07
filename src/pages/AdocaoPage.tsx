@@ -5,11 +5,10 @@ import ProcessoAdocao from "../sections/ProcessoAdocao";
 
 export default function AdocaoPage() {
   const { id } = useParams();
-  const { animais, loading } = useSiteContent();
+  const { animais } = useSiteContent();
   const animal = animais.find((a) => a.id === id);
 
   if (!animal) {
-    if (loading) return null;
     return <Navigate to="/" replace />;
   }
 

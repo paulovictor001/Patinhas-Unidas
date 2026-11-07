@@ -6,6 +6,7 @@ import AnimalPage from "./pages/AnimalPage";
 import AdocaoPage from "./pages/AdocaoPage";
 import AnimaisPage from "./pages/AnimaisPage";
 import DoacaoPage from "./pages/DoacaoPage";
+import VoluntariadoPage from "./pages/VoluntariadoPage";
 import Home from "./pages/Home";
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/animais" element={<AnimaisPage />} />
             <Route path="/doacao" element={<DoacaoPage />} />
+            <Route path="/voluntariado" element={<VoluntariadoPage />} />
             <Route path="/animal/:id" element={<AnimalPage />} />
             <Route path="/animal/:id/adotar" element={<AdocaoPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />

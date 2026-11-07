@@ -11,7 +11,6 @@ export default function AdocaoPreview() {
     <section aria-label="Adoção em destaque" className="bg-creme">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <SectionHeading
-          eyebrow={paginaAdocao.listaEyebrow}
           title={paginaAdocao.listaTitulo}
           description={paginaAdocao.listaDescricao}
         />

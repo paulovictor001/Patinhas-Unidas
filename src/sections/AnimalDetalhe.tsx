@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { idadeTexto, type Animal } from "../data/content";
-import { urlFor } from "../lib/sanity";
 import { useSiteContent } from "../lib/useSiteContent";
 
 function iniciais(nome: string): string {
@@ -30,7 +29,7 @@ export default function AnimalDetalhe({ animal }: { animal: Animal }) {
 
   const foto = animal.foto ? (
     <img
-      src={urlFor(animal.foto)}
+      src={animal.foto.src}
       alt={animal.foto.alt ?? `Foto de ${animal.nome}`}
       className="h-72 w-full object-cover md:h-full md:min-h-[28rem]"
     />

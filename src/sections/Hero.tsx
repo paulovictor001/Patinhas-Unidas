@@ -1,22 +1,19 @@
 import { useEffect, useState } from "react";
 import filhote from "../assets/filhote.jpg";
-import fundo from "../assets/fundo.jfif";
-import heroImg from "../assets/hero.png";
-import { urlFor } from "../lib/sanity";
+import type { Imagem } from "../data/content";
 import { useSiteContent } from "../lib/useSiteContent";
 
-const fallbackSlides: { src: string; alt: string }[] = [
-  { src: fundo, alt: "Foto da Patinhas Unidas" },
-  { src: heroImg, alt: "Foto da Patinhas Unidas" },
-  { src: filhote, alt: "Filhote marrom e branco" },
+// Fallback caso `pagina.heroSlides` fique vazio em content.ts.
+const fallbackSlides: Imagem[] = [
+  { src: filhote, alt: "Filhote resgatado pela Patinhas Unidas" },
 ];
 
 export default function Hero() {
   const { pagina } = useSiteContent();
-  const cmsSlides = (pagina.heroSlides ?? []).filter((s) => s.imagem);
+  const slides = pagina.heroSlides.length > 0 ? pagina.heroSlides : fallbackSlides;
   const [indice, setIndice] = useState(0);
 
-  const total = cmsSlides.length > 0 ? cmsSlides.length : fallbackSlides.length;
+  const total = slides.length;
   const ativo = total > 0 ? indice % total : 0;
 
   useEffect(() => {
@@ -27,17 +24,6 @@ export default function Hero() {
     return () => window.clearInterval(id);
   }, [total]);
 
-  function slideSrc(i: number): { src: string; alt: string } {
-    if (cmsSlides.length > 0) {
-      const slide = cmsSlides[i % cmsSlides.length];
-      return {
-        src: slide.imagem ? urlFor(slide.imagem) : "",
-        alt: slide.titulo ?? slide.imagem?.alt ?? "Foto do carrossel Patinhas Unidas",
-      };
-    }
-    return fallbackSlides[i % fallbackSlides.length];
-  }
-
   return (
     <section
       id="inicio"
@@ -45,14 +31,13 @@ export default function Hero() {
       aria-label="Fotos da Patinhas Unidas"
       className="relative h-[60vh] max-h-[640px] min-h-[420px] w-full scroll-mt-20 overflow-hidden bg-creme"
     >
-      {Array.from({ length: total }, (_, i) => {
-        const { src, alt } = slideSrc(i);
+      {slides.map((slide, i) => {
         const visivel = i === ativo;
         return (
           <img
             key={i}
-            src={src}
-            alt={alt}
+            src={slide.src}
+            alt={slide.alt ?? "Foto do carrossel Patinhas Unidas"}
             aria-hidden={!visivel}
             className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
               visivel ? "opacity-100" : "opacity-0"
@@ -80,7 +65,7 @@ export default function Hero() {
             ›
           </button>
           <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
-            {Array.from({ length: total }, (_, i) => (
+            {slides.map((_, i) => (
               <button
                 key={i}
                 type="button"
