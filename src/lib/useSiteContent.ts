@@ -48,11 +48,10 @@ export function whatsappAdocaoFormUrl(
 
 export interface DadosVoluntariado {
   nome: string;
-  telefone: string;
-  email: string;
-  areaInteresse: string;
-  disponibilidade: string;
-  mensagem: string;
+  whatsapp: string;
+  bairro: string;
+  dias: string;
+  horarios: string;
 }
 
 /** Link de apoio para quem precisa de orientação antes de denunciar. */
@@ -64,12 +63,11 @@ export function whatsappVoluntariadoUrl(numero: string, dados: DadosVoluntariado
   const texto = [
     "Olá! Quero ser voluntário(a) da Patinhas Unidas 🐾",
     "---",
-    `Nome: ${dados.nome}`,
-    `Telefone/WhatsApp: ${dados.telefone}`,
-    `E-mail: ${dados.email}`,
-    `Área de interesse: ${dados.areaInteresse}`,
-    `Disponibilidade: ${dados.disponibilidade}`,
-    `Mensagem: ${dados.mensagem}`,
+    `Nome completo: ${dados.nome}`,
+    `WhatsApp: ${dados.whatsapp}`,
+    `Bairro/Comunidade: ${dados.bairro}`,
+    `Dias disponíveis: ${dados.dias}`,
+    `Horários disponíveis: ${dados.horarios}`,
   ].join("\n");
   return whatsappLink(numero, texto);
 }

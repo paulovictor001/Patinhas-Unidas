@@ -73,6 +73,10 @@ export interface ContatoResolved {
   telefone: string;
   email: string;
   pixChave: string;
+  /** Titular exibido junto à chave Pix. */
+  pixTitular: string;
+  /** CNPJ exibido junto à chave Pix (placeholder até validação com a ONG). */
+  pixCnpj: string;
 }
 
 export interface PaginaInicial {
@@ -97,7 +101,14 @@ export interface PaginaInicial {
 }
 
 export interface PaginaAdocao {
+  heroSelo: string;
+  heroTitulo: string;
+  heroDestaque: string;
+  heroDescricao: string;
   heroImagem?: Imagem;
+  heroTopicos: string[];
+  heroCartaoRotulo: string;
+  heroCartaoTexto: string;
   listaTitulo: string;
   listaDescricao: string;
   porQueAdotarTitulo: string;
@@ -109,8 +120,19 @@ export interface PaginaAdocao {
 }
 
 export interface PaginaDoacao {
+  heroSelo: string;
+  heroTitulo: string;
+  heroDestaque: string;
+  heroDescricao: string;
+  heroImagem?: Imagem;
+  heroTopicos: string[];
+  heroCartaoRotulo: string;
+  heroCartaoTexto: string;
   ajudaTitulo: string;
   ajudaDescricao: string;
+  ajudaCartoes: { titulo: string; descricao: string; icone: string }[];
+  ajudaDestaque: string;
+  ajudaBotao: string;
   formasDinheiroTitulo: string;
   formasDinheiroDescricao: string;
   formasRecursosTitulo: string;
@@ -253,6 +275,8 @@ export const contato: ContatoResolved = {
   telefone: "(11) 99999-0000",
   email: "contato@patinhasunidas.exemplo.org",
   pixChave: "doe@patinhasunidas.exemplo.org",
+  pixTitular: "Patinhas Unidas PP",
+  pixCnpj: "CNPJ a confirmar",
 };
 
 export const objetivos: Objetivo[] = [
@@ -444,7 +468,19 @@ export const paginaInicial: PaginaInicial = {
 };
 
 export const paginaAdocao: PaginaAdocao = {
+  heroSelo: "Adoção responsável",
+  heroTitulo: "Adotar muda duas vidas:",
+  heroDestaque: "a do animal e a sua.",
+  heroDescricao:
+    "Todos os animais da Patinhas Unidas são resgatados, cuidados e acompanhados antes de irem para um novo lar. Encontre seu novo melhor amigo e dê a ele uma segunda chance.",
   heroImagem: { src: filhote, alt: "Filhote ilustrado aguardando adoção" },
+  heroTopicos: [
+    "Animais resgatados e cuidados",
+    "Acompanhamento antes e depois da adoção",
+    "Adoção para maiores de 18 anos",
+  ],
+  heroCartaoRotulo: "Adoção responsável",
+  heroCartaoTexto: "Adotar salva duas vidas: a do animal e a do próximo que ocupa seu lugar.",
   listaTitulo: "Animais disponíveis para adoção",
   listaDescricao:
     "Conheça os animais do nosso espaço. Use os filtros para encontrar seu novo companheiro.",
@@ -464,9 +500,48 @@ export const paginaAdocao: PaginaAdocao = {
 };
 
 export const paginaDoacao: PaginaDoacao = {
+  heroSelo: "Doação",
+  heroTitulo: "Sua doação vira",
+  heroDestaque: "cuidado todos os dias.",
+  heroDescricao:
+    "Ração, remédios, castração e cuidados de saúde dependem de doações. Cada contribuição vira cuidado direto para os cães e gatos resgatados pela Patinhas Unidas.",
+  heroImagem: { src: filhote, alt: "Filhote resgatado pela Patinhas Unidas" },
+  heroTopicos: [
+    "Doação via Pix ou WhatsApp",
+    "Valor voltado ao cuidado dos animais",
+    "Também aceitamos ração e medicamentos",
+  ],
+  heroCartaoRotulo: "Ajude a manter o cuidado",
+  heroCartaoTexto: "Qualquer valor ajuda a garantir alimentação, saúde e bem-estar.",
   ajudaTitulo: "Como sua doação ajuda",
   ajudaDescricao:
     "Ração, remédios, castração e cuidados de saúde dependem de doações. Cada contribuição vira cuidado direto.",
+  ajudaCartoes: [
+    {
+      titulo: "Alimentação",
+      descricao: "Ração, água limpa e refeições diárias para cada animal resgatado.",
+      icone: "alimentacao",
+    },
+    {
+      titulo: "Saúde",
+      descricao: "Consultas, vacinas, vermifugação e medicamentos quando eles precisam.",
+      icone: "saude",
+    },
+    {
+      titulo: "Castração",
+      descricao:
+        "Cirurgias que previnem doenças e controlam a população com responsabilidade.",
+      icone: "castracao",
+    },
+    {
+      titulo: "Acolhimento",
+      descricao: "Um espaço seguro, com higiene e carinho, até a adoção responsável.",
+      icone: "lar",
+    },
+  ],
+  ajudaDestaque:
+    "Toda contribuição importa: qualquer valor vira cuidado direto para os cães e gatos resgatados.",
+  ajudaBotao: "Quero doar agora",
   formasDinheiroTitulo: "Doação em dinheiro",
   formasDinheiroDescricao:
     "Via Pix ou WhatsApp. Qualquer valor ajuda a manter alimentação, saúde e bem-estar.",
@@ -474,16 +549,68 @@ export const paginaDoacao: PaginaDoacao = {
   formasRecursosDescricao:
     "Ração, medicamentos, coleiras, produtos de higiene e outros itens de cuidado. Chame no WhatsApp para combinar a entrega.",
   pixTitulo: "Doe via PIX",
-  pixDescricao: "Escaneie o QR Code ou copie a chave abaixo.",
+  pixDescricao:
+    "Copie a chave ou escaneie o QR Code. A doação cai direto na conta da ONG, sem intermediários.",
 };
 
-export const paginaVoluntariado = {
-  ajudaTitulo: "Precisamos da sua ajuda",
-  ajudaDescricao:
-    "O trabalho da Patinhas Unidas é feito por protetores voluntários. Venha somar com tempo, cuidado e carinho.",
+export interface PaginaVoluntariado {
+  heroSelo: string;
+  heroTitulo: string;
+  heroDestaque: string;
+  heroDescricao: string;
+  heroImagem?: Imagem;
+  heroTopicos: string[];
+  heroCartaoRotulo: string;
+  heroCartaoTexto: string;
+  formSelo: string;
+  formTitulo: string;
+  formDescricao: string;
+  formCartaoTitulo: string;
+  formAviso: string;
+  formAjudaTitulo: string;
+  formAjudaItens: string[];
+  formForneceTitulo: string;
+  formForneceItens: string[];
+  formConsentimento: string;
+}
+
+export const paginaVoluntariado: PaginaVoluntariado = {
+  heroSelo: "Voluntariado",
+  heroTitulo: "Doar tempo também é",
+  heroDestaque: "um ato de cuidado.",
+  heroDescricao:
+    "O trabalho da Patinhas Unidas é feito por protetores voluntários. Venha somar com tempo, cuidado e carinho — cada ajuda faz diferença na vida dos animais.",
+  heroImagem: { src: filhote, alt: "Voluntários com animais resgatados" },
+  heroTopicos: [
+    "Feito por protetores voluntários",
+    "Diferentes formas de ajudar",
+    "Conversa e orientação antes de começar",
+  ],
+  heroCartaoRotulo: "Junte-se ao time",
+  heroCartaoTexto: "Tempo e carinho também salvam vidas.",
+  formSelo: "Seja voluntário",
   formTitulo: "Preencha e seja voluntário",
   formDescricao:
-    "Conte pra gente como você quer ajudar. O preenchimento não significa vínculo automático.",
+    "Você não precisa ter experiência prévia. Com cerca de 2 horas por semana já faz muita diferença — conte pra gente como você pode ajudar.",
+  formCartaoTitulo: "Formulário para voluntários",
+  formAviso:
+    "Após enviar, a equipe entrará em contato pelo WhatsApp. O preenchimento não significa vínculo automático.",
+  formAjudaTitulo: "Como você pode ajudar",
+  formAjudaItens: [
+    "Divulgar o trabalho da Patinhas Unidas no seu bairro e nas redes",
+    "Orientar pessoas interessadas em adotar com responsabilidade",
+    "Apoiar resgates, cuidados diários e eventos da ONG",
+    "Ajudar em campanhas de doação de ração, remédios e castração",
+  ],
+  formForneceTitulo: "O que a ONG fornece",
+  formForneceItens: [
+    "Orientação e acompanhamento antes de começar",
+    "Materiais de divulgação e apoio da equipe",
+    "Rotina organizada para cada frente de trabalho",
+    "Um time acolhedor que cuida junto",
+  ],
+  formConsentimento:
+    "Concordo que meus dados sejam usados apenas para a organização do voluntariado na Patinhas Unidas.",
 };
 
 // Página de denúncias: guia educativo e canal de apoio. Os canais oficiais
