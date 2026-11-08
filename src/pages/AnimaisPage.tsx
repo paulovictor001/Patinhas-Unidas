@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import fundo from "../assets/fundo-da-pagina.jfif";
 import AnimalCard from "../components/AnimalCard";
+import PageHero from "../components/PageHero";
 import { idadeTexto } from "../data/content";
 import { useSiteContent } from "../lib/useSiteContent";
 
@@ -14,7 +15,7 @@ const selectClass =
   "w-full appearance-none rounded-xl border border-marrom/15 bg-creme/50 py-2.5 pl-4 pr-10 text-sm font-semibold text-preto transition focus:border-terracota focus:bg-branco focus:outline-none focus:ring-2 focus:ring-terracota/20";
 
 export default function AnimaisPage() {
-  const { animais, paginaAdocao } = useSiteContent();
+  const { animais, paginaAdocao, contato } = useSiteContent();
   const [especie, setEspecie] = useState<EspecieFiltro>("todos");
   const [sexo, setSexo] = useState<SexoFiltro>("todos");
   const [unidade, setUnidade] = useState<UnidadeFiltro>("todas");
@@ -31,7 +32,6 @@ export default function AnimaisPage() {
     });
   }, [animais, especie, sexo, unidade, busca]);
 
-  const heroImagem = paginaAdocao.heroImagem;
   const temFiltroAtivo =
     especie !== "todos" || sexo !== "todos" || unidade !== "todas" || busca.trim() !== "";
 
@@ -44,31 +44,33 @@ export default function AnimaisPage() {
 
   return (
     <div>
-      <section aria-label={paginaAdocao.listaTitulo} className="bg-creme">
-        <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 py-12 sm:px-6 sm:py-16 md:grid-cols-2">
-          <div className="text-center md:text-left">
-            <h1 className="text-3xl font-extrabold tracking-tight text-preto sm:text-4xl">
-              {paginaAdocao.listaTitulo}
-            </h1>
-            <div
-              aria-hidden="true"
-              className="mx-auto my-4 h-1 w-16 rounded-full bg-laranja md:mx-0"
-            />
-            <p className="mx-auto mt-3 max-w-2xl text-base text-preto/70 md:mx-0">
-              {paginaAdocao.listaDescricao}
-            </p>
-          </div>
-          {heroImagem && (
-            <img
-              src={heroImagem.src}
-              alt={heroImagem.alt ?? paginaAdocao.listaTitulo}
-              className="aspect-[4/3] h-auto w-full rounded-2xl border border-marrom/10 bg-branco object-cover shadow-sm"
-            />
-          )}
-        </div>
-      </section>
+      <PageHero
+        id="animais-titulo"
+        selo={paginaAdocao.heroSelo}
+        titulo={paginaAdocao.heroTitulo}
+        destaque={paginaAdocao.heroDestaque}
+        descricao={paginaAdocao.heroDescricao}
+        topicos={paginaAdocao.heroTopicos}
+        imagem={paginaAdocao.heroImagem}
+        imagemAlt={paginaAdocao.listaTitulo}
+        cartaoRotulo={paginaAdocao.heroCartaoRotulo}
+        cartaoTexto={paginaAdocao.heroCartaoTexto}
+        acoes={[
+          {
+            href: "#animais-lista",
+            label: "Ver animais disponíveis",
+            icone: "pata",
+          },
+          {
+            href: contato.whatsappUrl,
+            label: "Falar no WhatsApp",
+            icone: "whatsapp",
+            externo: true,
+          },
+        ]}
+      />
 
-      <div className="relative bg-branco">
+      <div id="animais-lista" className="relative scroll-mt-24 bg-branco pt-4 sm:pt-6">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat bg-fixed"
