@@ -1,16 +1,86 @@
 # AGENTS.md
 
-Projeto único (Vite 8 + React 19 + TS + Tailwind v4). Não há CMS. Run commands from the repo root:
+Guia do monorepo **Patinhas Unidas** para pessoas e agentes de código.
 
-- Commands: `npm run dev` | `npm run build` (`tsc -b && vite build` — typecheck runs first) | `npm run lint` | `npm run preview`
-- Lint is `oxlint` (config `.oxlintrc.json`), not ESLint. No tests, no formatter config.
-- Entrypoints: `src/main.tsx` → `src/App.tsx` (`BrowserRouter` from `react-router`, `ScrollManager` restores scroll on navigation). Routes: `/` (`Home`), `/animais` (`AnimaisPage`), `/doacao` (`DoacaoPage`), `/voluntariado` (`VoluntariadoPage`), `/denuncias` (`DenunciasPage`), `/animal/:id` (`AnimalPage`), `/animal/:id/adotar` (`AdocaoPage` = `ProcessoAdocao` + `AdocaoForm`); fallback `*` redirects to `/`. Home has no Adoção/Doação sections — only CTA cards linking to `/animais` and `/doacao`.
-- Styling is Tailwind v4: plugin in `vite.config.ts`, tokens via `@theme` in `src/index.css` (e.g. `bg-creme`, `text-preto`, `text-laranja`). Use existing tokens, don't add arbitrary colors. Images wider than their grid column overflow — use `w-full` + `aspect-*`, not fixed widths.
-- `src/vite-env.d.ts` declares `*.jfif` (and other asset) modules for TS.
-- Content is **static** (no CMS, no env vars):
-  - `src/data/content.ts` is the single source of truth: types (`Imagem`, `Animal`, `NavItem`, `PaginaInicial`, `PaginaAdocao`, `PaginaDoacao`, `PaginaDenuncias`, `ContatoResolved`, `SiteContent`, ...) plus all content (`site`, `navItems`, `siteMenu`, `contato`, `objetivos`, `trabalhos`, `animais`, `comoUtilizamos`, `passosDoacao`, `paginaInicial`, `paginaAdocao`, `paginaDoacao`, `paginaVoluntariado`, `paginaDenuncias`, `idadeTexto()`). Edit texts/lists there. Contact/WhatsApp/Pix values are placeholders; never invent real ones. `Animal.id` is the stable URL segment; `codigo` (6 digits) is display/search/WhatsApp only; preferred age is `idadeValor` + `idadeUnidade` (`anos`|`meses`) (`idade` string is legacy/optional).
-  - Images are local imports from `src/assets` wrapped as `Imagem` (`{ src, alt? }`); there is no Sanity/`urlFor`/`{asset:{_ref}}` anymore. `Animal.foto` and the other image fields are optional — without `Animal.foto`, `AnimalCard`/`AnimalDetalhe` show the name initial. Hero slides live in `paginaInicial.heroSlides` (image-only carousel, autoplay 6s, honors `prefers-reduced-motion`; falls back to `filhote.jpg` if empty).
-  - `src/lib/useSiteContent.ts` returns the static content from `content.ts` (same shape as before, minus `loading`) and holds the WhatsApp URL builders: `whatsappAdocaoFormUrl(numero, nomeAnimal, codigoAnimal, dados)`, `whatsappVoluntariadoUrl(numero, dados)` and `whatsappDenunciaUrl(numero, mensagem)`.
-  - Sections/components consume the hook, not `content.ts` directly: `PageHero` (hero compartilhado com o visual da página de denúncias, usado em `AnimaisPage` e `VoluntariadoPage`), `Hero`, `QuemSomos` (image right `w-full aspect-[4/3]` from `quemSomosImagem` or `filhote.jpg`), `Objetivos`, `Trabalhos`, `AdocaoPreview`, `AnimaisPage` (hero via `PageHero`, filters espécie/sexo/unidade + search by nome/código, "Por que adotar?" section, `fundo-da-pagina.jfif` as page background), `AnimalDetalhe` (responsive grid, `navigator.share`/clipboard), `ProcessoAdocao`, `AdocaoForm`, `DoacaoPage` (hero via `PageHero`, optional Pix QR image at `paginaDoacao.pixQrCode`, copy button), `DenunciasPage` (hero, por que denunciar, canais oficiais, passo a passo, informações + checklist, apoio no WhatsApp), `ComoUtilizamos`, `Contato`, `Footer`, `AnimalCard`, `AnimalPage`, `VoluntariadoPage` (hero via `PageHero` + formulário `#voluntariado-form`).
-  - The denúncia checklist PDF is `public/checklist-denuncia-patinhas-unidas.pdf`, generated without dependencies by `scripts/gerar-checklist-denuncia.mjs` (`node scripts/gerar-checklist-denuncia.mjs`). If texts/contact change, re-run the script.
-- Deps: `react`, `react-dom`, `react-router`, `tailwindcss` + `@tailwindcss/vite`. No CMS/client/image packages.
+> ## REGRA OBRIGATÓRIA
+>
+> **Após QUALQUER modificação no repositório — código, configuração, estrutura de pastas, dependências, scripts ou documentação — atualize este `AGENTS.md` no mesmo commit/PR.**
+>
+> A atualização deve refletir o estado real do projeto (árvore de pastas, comandos, dependências, rotas, convenções e decisões). Uma alteração só é considerada concluída quando o `AGENTS.md` (e, quando aplicável, o `README.md` e o `frontend/AGENTS.md`) estiverem atualizados.
+
+## Visão geral
+
+Monorepo com dois projetos e a documentação do sistema de adoção:
+
+- `frontend/` — site institucional: React 19 + Vite 8 + TypeScript + Tailwind CSS v4 + React Router. Conteúdo estático, sem CMS.
+- `backend/` — API: Django 5.2 + Django REST Framework (views baseadas em `APIView`), JWT em cookie `HttpOnly` (em implementação).
+- `docs/` — requisitos, regras de negócio, modelagem e decisões técnicas (documentos 01–04).
+
+A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arquitetura_e_decisoes_tecnicas.md`](./docs/sistema_adocao/04_arquitetura_e_decisoes_tecnicas.md). A decisão **TEC-P14** define o layout do monorepo.
+
+## Estrutura atual
+
+```text
+.
+├── backend/
+│   ├── manage.py
+│   ├── requirements.txt
+│   ├── Dockerfile              # placeholder (PUP-11)
+│   └── patinhas_unidas/        # settings, urls, wsgi, asgi
+├── frontend/
+│   ├── src/                    # components, pages, sections, data, lib
+│   ├── public/
+│   ├── scripts/                # geradores auxiliares (ex.: checklist PDF)
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.ts
+│   └── AGENTS.md               # instruções específicas do frontend
+├── docs/
+├── .gitignore
+├── .gitattributes
+├── README.md
+└── AGENTS.md
+```
+
+Planejado (não criar antecipadamente):
+
+- PUP-11: `docker-compose.yml` na raiz (`db`, `backend`, `frontend`, `storage`).
+- PUP-12: renomear `backend/patinhas_unidas/` para `backend/config/` e criar os apps `usuarios/`, `animais/`, `adocoes/`, `moderacao/` e `common/`.
+- PUP-13: PostgreSQL; PUP-14: MinIO/S3; PUP-16: `.env` e CORS/CSRF.
+
+## Comandos
+
+Frontend (executar dentro de `frontend/`):
+
+```powershell
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # tsc -b && vite build
+npm run lint     # oxlint
+npm run preview
+```
+
+Backend (executar dentro de `backend/`):
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py runserver
+python manage.py check
+```
+
+## Convenções
+
+- **Idioma:** código e identificadores em inglês; textos de UI, documentação e mensagens de commit em português.
+- **Commits:** padrão já usado no repositório — `feat:`, `fix:`, `chore:`, `docs:`, `merge:`.
+- **Segredos:** nunca versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/`, `db.sqlite3` ou `__pycache__/`. `SECRET_KEY` vem de `DJANGO_SECRET_KEY`.
+- **Escopo:** não antecipe tarefas de outras issues (ex.: não criar `docker-compose.yml` antes da PUP-11, nem os apps Django antes da PUP-12).
+- **Frontend:** detalhes de componentes, rotas, tokens de tema e conteúdo estão em [`frontend/AGENTS.md`](./frontend/AGENTS.md).
+
+## Checklist ao finalizar uma alteração
+
+1. Rodar as verificações do(s) projeto(s) afetado(s) (`npm run build`, `npm run lint`, `python manage.py check`).
+2. Revisar `git status` e confirmar que nenhum segredo ou artefato local foi incluído.
+3. Atualizar este `AGENTS.md` e, se necessário, `README.md` e `frontend/AGENTS.md`.

@@ -18,6 +18,11 @@ operacionais e evitando que a equipe precise realizar manualmente
 cadastros que poderiam ser feitos pelos próprios responsáveis pelos
 animais.
 
+Tanto os administradores quanto os contribuintes poderão cadastrar
+animais. Cada usuário é responsável pelo processo de adoção dos animais
+que cadastrou, cabendo à OMG a aprovação dos cadastros da população, a
+moderação e o acompanhamento geral da plataforma.
+
 ## 2. Perfis de usuários
 
 O sistema contará inicialmente com três perfis de usuários.
@@ -25,13 +30,22 @@ O sistema contará inicialmente com três perfis de usuários.
 ### 2.1. Contribuinte
 
 É a pessoa responsável por cadastrar e disponibilizar animais para
-adoção.
+adoção e por conduzir o processo de adoção desses animais.
 
 **Funcionalidades:** - Criar uma conta na plataforma. - Cadastrar
 animais para adoção. - Adicionar fotos e informações dos animais. -
 Informar o local onde o animal se encontra. - Informar seus dados de
 contato. - Acompanhar os pedidos de adoção relacionados aos animais
-cadastrados. - Atualizar as informações dos animais cadastrados.
+cadastrados. - Atualizar as informações dos animais cadastrados. -
+Analisar as solicitações de adoção dos seus animais. - Entrar em contato
+com os interessados por WhatsApp. - Deferir ou indeferir solicitações,
+registrando justificativa nos casos de indeferimento. - Retirar o animal
+do espaço público quando a adoção for concluída.
+
+**Limites de atuação:** o contribuinte tem acesso apenas às solicitações
+de adoção dos animais que cadastrou. Ele não pode visualizar nem
+interferir nos processos de adoção de animais cadastrados por outros
+usuários.
 
 ### 2.2. Interessado em adoção
 
@@ -46,15 +60,26 @@ de um código de protocolo. - Consultar o resultado da análise do pedido.
 
 ### 2.3. Administrador
 
-É o responsável pela gestão da plataforma, cadastro de animais própios para adoção e pela administração dos
-processos de adoção.
+É o membro do grupo voluntário de ajuda responsável pela gestão da
+plataforma, pelo cadastro de animais próprios para adoção e pela
+moderação dos cadastros enviados pela população.
 
-**Funcionalidades:** - Gerenciar os animais cadastrados e tambem cadastrar os própios animais. - Visualizar e
-gerenciar a fila de solicitações de adoção. - Analisar os pedidos de
-adoção. Analisar e aprovar os pedidos de cadastro de animais. - Aprovar ou indeferir solicitações. - Informar justificativas
-para pedidos indeferidos. - Alterar o status das solicitações. -
-Consultar informações dos interessados e dos responsáveis pelos
-animais. - Entrar em contato com os interessados por meio do WhatsApp.
+**Funcionalidades:** - Gerenciar os animais cadastrados e também
+cadastrar os próprios animais para adoção. - Analisar e aprovar os
+pedidos de cadastro de animais enviados por contribuintes. - Acompanhar
+o processo de adoção dos seus próprios animais, com as mesmas
+responsabilidades do contribuinte. - Visualizar, em modo somente
+leitura, os contribuintes cadastrados, os animais que cada um colocou
+para adoção e os interessados em cada animal. - Ocultar ou remover
+anúncios falsos ou inadequados, registrando a justificativa da
+moderação. - Gerenciar usuários e configurações gerais da plataforma.
+
+**Limites de atuação:** o administrador não participa do processo de
+adoção dos animais cadastrados por contribuintes. Ele pode acompanhar e
+moderar o anúncio, mas não pode alterar status, deferir, indeferir,
+contatar interessados ou interferir de qualquer outra forma na condução
+da adoção desses animais, que permanece sob responsabilidade do
+contribuinte.
 
 ## 3. Cadastro e autenticação de usuários
 
@@ -114,6 +139,15 @@ O responsável pelo cadastro deverá ser automaticamente associado ao
 animal, permitindo identificar quem está cuidando dele e facilitar o
 contato durante o processo de adoção.
 
+O responsável pode ser um contribuinte ou um administrador do grupo
+voluntário de ajuda. Em ambos os casos, é esse usuário que conduz o
+processo de adoção do animal: analisa as solicitações, contata os
+interessados, altera o status e registra a decisão final.
+
+O cadastro de animais de contribuintes passa por aprovação de um
+administrador antes da publicação. Os animais cadastrados por
+administradores são publicados diretamente.
+
 ## 5. Espaço público de adoção
 
 A plataforma contará com uma área pública destinada à divulgação dos
@@ -152,7 +186,8 @@ Após o envio:
 1.  O sistema registrará a solicitação de adoção.
 2.  Será gerado um código de protocolo único.
 3.  A solicitação será adicionada à fila de adoções.
-4.  O administrador poderá visualizar e iniciar a análise do pedido.
+4.  O responsável pelo animal poderá visualizar e iniciar a análise do
+    pedido.
 
 ### 6.2. Status das solicitações
 
@@ -161,7 +196,8 @@ Cada solicitação terá um dos quatro estados abaixo:
   Status       Descrição
   ------------ ---------------------------------------------------------
   Pendente     Solicitação recebida e aguardando análise.
-  Em análise   Solicitação que está sendo avaliada pelo administrador.
+  Em análise   Solicitação que está sendo avaliada pelo responsável
+               pelo animal.
   Deferido     Solicitação aprovada.
   Indeferido   Solicitação recusada, com justificativa obrigatória.
 
@@ -181,18 +217,19 @@ Após a validação das informações, o sistema deverá direcioná-lo para uma
 página contendo os dados e o andamento da solicitação de adoção.
 
 Nessa página, poderão ser apresentados: - Código de protocolo; - Animal
-relacionado à solicitação; - Data de envio; - Status atual; -
-Informações sobre o andamento da análise; - Justificativa, caso o pedido
-seja indeferido.
+relacionado à solicitação; - Data de envio; - Status atual; - Informações
+sobre o andamento da análise; - Justificativa, caso o pedido seja
+indeferido.
 
-### 6.4. Administração da fila de adoções
+### 6.4. Gestão das solicitações pelo responsável do animal
 
-O administrador terá acesso a uma área específica para gerenciar as
-solicitações recebidas.
+Cada usuário — contribuinte ou administrador — terá acesso a uma área
+específica para gerenciar as solicitações de adoção dos animais que
+cadastrou.
 
-Nessa área, poderá:
+Nessa área, o responsável pelo animal poderá:
 
--   Visualizar todas as solicitações;
+-   Visualizar as solicitações recebidas para os seus animais;
 -   Consultar os dados dos interessados;
 -   Identificar o animal relacionado a cada pedido;
 -   Filtrar solicitações por status;
@@ -201,11 +238,64 @@ Nessa área, poderá:
 -   Registrar justificativas para indeferimentos;
 -   Entrar em contato com os interessados por WhatsApp.
 
-O objetivo é centralizar o gerenciamento das adoções, permitindo que a
-equipe acompanhe os pedidos e organize o processo de seleção dos
-interessados.
+O objetivo é que o próprio responsável pelo animal conduza a análise e a
+seleção dos interessados, sem depender da equipe da OMG.
 
-## 7. Resumo dos módulos do sistema
+### 6.5. Visão geral do administrador
+
+Além da gestão dos próprios animais, o administrador terá uma área de
+acompanhamento geral da plataforma. Nessa área, poderá:
+
+-   Visualizar a lista de contribuintes cadastrados;
+-   Consultar os animais que cada contribuinte colocou para adoção;
+-   Visualizar os interessados em cada animal e o status de cada
+    solicitação;
+-   Filtrar e acompanhar os processos de adoção em andamento;
+-   Ocultar ou remover anúncios falsos ou inadequados, registrando a
+    justificativa da moderação.
+
+Essa visão é de acompanhamento e moderação: o administrador não pode
+alterar o status, deferir, indeferir, contatar os interessados nem
+interferir no processo de adoção dos animais cadastrados por
+contribuintes. A condução desses processos permanece exclusivamente com
+o contribuinte responsável pelo animal.
+
+## 7. Responsabilidades e limites de atuação
+
+A tabela abaixo resume quem pode executar cada ação no sistema.
+
+| Ação | Contribuinte | Administrador | Interessado |
+|------|--------------|---------------|-------------|
+| Cadastrar animal para adoção | Sim | Sim | Não |
+| Editar ou remover o próprio animal | Sim | Sim | Não |
+| Aprovar cadastro de animal de contribuinte | Não | Sim | Não |
+| Visualizar solicitações dos próprios animais | Sim | Sim | Não |
+| Alterar status, deferir ou indeferir | Sim, nos próprios animais | Sim, nos próprios animais | Não |
+| Registrar justificativa de indeferimento | Sim, nos próprios animais | Sim, nos próprios animais | Não |
+| Contatar interessados por WhatsApp | Sim, nos próprios animais | Sim, nos próprios animais | Não |
+| Visualizar contribuintes, seus animais e interessados | Não | Sim, somente leitura nos animais de contribuintes | Não |
+| Moderar anúncio de contribuinte (ocultar ou remover) | Não | Sim, com justificativa | Não |
+| Retirar animal do espaço público após adoção | Sim, nos próprios animais | Sim, nos próprios animais | Não |
+| Solicitar adoção e acompanhar protocolo (CPF + código) | Não | Não | Sim |
+
+Regras complementares:
+
+1.  O responsável pelo animal é sempre o usuário que realizou o cadastro,
+    seja contribuinte ou administrador.
+2.  O processo de adoção de um animal é conduzido exclusivamente pelo seu
+    responsável.
+3.  O administrador só pode executar ações de gestão de adoção nos
+    animais que ele próprio cadastrou.
+4.  Nos animais cadastrados por contribuintes, a atuação do administrador
+    se limita ao acompanhamento (leitura) e à moderação do anúncio.
+5.  A moderação do anúncio não se confunde com a adoção: o administrador
+    pode ocultar ou remover um cadastro falso ou inadequado, mas não pode
+    decidir sobre os interessados nem alterar o andamento das
+    solicitações.
+6.  O interessado não gerencia animais nem solicitações; ele apenas envia
+    o pedido e acompanha o protocolo.
+
+## 8. Resumo dos módulos do sistema
 
 A estrutura funcional inicial poderá ser dividida nos seguintes módulos:
 
@@ -230,19 +320,29 @@ A estrutura funcional inicial poderá ser dividida nos seguintes módulos:
   Protocolos                          Geração e consulta dos protocolos
                                       de adoção.
 
-  Gestão de adoções                   Administração e análise dos
-                                      pedidos.
+  Gestão de adoções                   Análise e condução das
+                                      solicitações pelo responsável de
+                                      cada animal.
+
+  Acompanhamento gerencial            Visão geral, somente leitura, dos
+                                      contribuintes, animais e
+                                      interessados, além da moderação de
+                                      anúncios.
 
   Administração                       Gerenciamento geral da plataforma.
   -----------------------------------------------------------------------
 
-## 8. Fluxo geral do sistema
+## 9. Fluxo geral do sistema
 
 ### Cadastro e divulgação dos animais
 
-1.  O contribuinte cria uma conta e cadastra um animal.
-2.  O sistema registra as informações do animal.
-3.  O animal é disponibilizado no espaço público, conforme as regras de
+1.  O contribuinte ou o administrador cadastra um animal.
+2.  O sistema registra as informações do animal e associa
+    automaticamente o usuário que o cadastrou como responsável.
+3.  Animais cadastrados por contribuintes passam pela aprovação de um
+    administrador; animais cadastrados por administradores são
+    publicados diretamente.
+4.  O animal é disponibilizado no espaço público, conforme as regras de
     publicação que serão definidas com a OMG.
 
 ### Processo de adoção
@@ -250,14 +350,18 @@ A estrutura funcional inicial poderá ser dividida nos seguintes módulos:
 1.  O interessado visualiza os animais disponíveis.
 2.  Escolhe um animal e preenche o formulário de adoção.
 3.  O sistema registra a solicitação e gera um código de protocolo.
-4.  O administrador analisa a solicitação e atualiza seu status.
+4.  O responsável pelo animal analisa a solicitação e atualiza seu
+    status.
 5.  O interessado acompanha o andamento utilizando o CPF e o código de
     protocolo.
+6.  O administrador acompanha o andamento geral dos processos em modo
+    somente leitura, sem interferir nas adoções de animais de
+    contribuintes.
 
 O resultado da análise poderá ser **deferido** (aprovado) ou
 **indeferido** (recusado).
 
-## 9. Pontos que precisam ser definidos com as partes interessadas
+## 10. Pontos que precisam ser definidos com as partes interessadas
 
 **Definição pendente:** o processo de adoção ainda não está totalmente
 especificado. Algumas regras precisam ser discutidas e validadas com a
@@ -268,40 +372,59 @@ Sugestões de pontos para a reunião:
 1.  **Aprovação dos animais:** os animais cadastrados pela população
     serão publicados automaticamente ou precisarão passar por uma
     aprovação da OMG?
-    R: os administradores vão analisar o cadastro podendo aceitar ou não
+    R: os administradores analisam o cadastro e podem aceitar ou não.
+    Animais cadastrados pelos próprios administradores são publicados
+    diretamente.
 2.  **Quantidade de interessados:** será permitido que várias pessoas
     solicitem a adoção do mesmo animal simultaneamente?
-    R: Sim será permitido varios interessados simultaneamente
+    R: Sim, será permitido vários interessados simultaneamente.
 3.  **Critérios de adoção:** quais critérios serão utilizados para
     aprovar ou indeferir uma solicitação?
-    R: Em relação a isso, os administradores vão entrar  em contato com o interessado pelo whatsapp para fazer a entrevista e dar preseguimento ao processo de adoção, então o sistema não é responsavel por definir esses criterios, ele vai servir mais como uma forma de organizar  os processos
+    R: os administradores e contribuintes entrarão em contato com o
+    interessado pelo WhatsApp para fazer a entrevista e dar
+    prosseguimento ao processo de adoção. O sistema não é responsável
+    por definir esses critérios; ele serve como uma forma de organizar
+    os processos.
 4.  **Responsável pela adoção:** a OMG será responsável por todo o
     processo ou o contribuinte também participará da seleção?
-    A OMG ficara responsavel pelo processo relacionado a os animais que ela cadastrou, ja os outros animais quem vai ser responsavel são os outros usuários, os adms so vão poder monitorar sem interferir
+    R: cada usuário é responsável pelo processo de adoção dos animais que
+    cadastrou, seja administrador ou contribuinte. Nos animais
+    cadastrados por contribuintes, os administradores apenas acompanham,
+    sem interferir.
 5.  **Contato com interessados:** o contato será feito exclusivamente
     pela OMG ou também pelo responsável pelo animal?
-    cada um fica responsavel pelo seu animal
+    R: o contato é feito pelo responsável pelo animal, seja
+    administrador ou contribuinte.
 6.  **Finalização da adoção:** quando uma adoção for aprovada, o animal
     deverá ser automaticamente retirado do espaço público?
-    sim, devera ser removido
+    R: sim, deverá ser removido.
 7.  **Múltiplos animais:** como será tratado o cadastro de ninhadas ou
     grupos de animais disponíveis para adoção?
-    não esta definido
+    R: não está definido.
 8.  **Segurança:** quais informações pessoais poderão ser exibidas e
     quem terá acesso aos dados dos interessados?
-    quem terá acesso são os adms e os usuários que colocaram os animais para a adoção
+    R: têm acesso aos dados dos interessados os administradores e o
+    usuário responsável pelo animal da solicitação.
 9.  **Animais não adotados:** como será feita a atualização de animais
     que deixaram de estar disponíveis?
-    não deixaram de estar disponiveis, eles vão ficar no sistema ate serem adotados ou removidos pelo responsavel
+    R: eles não deixam de estar disponíveis; permanecem no sistema até
+    serem adotados ou removidos pelo responsável.
 10. **Denúncias e moderação:** como a OMG poderá lidar com cadastros
     falsos, informações incorretas ou anúncios inadequados?
-    cada cadastro feito por um usuário sera avaliado, sendo aceito ou não
+    R: cada cadastro feito por um contribuinte é avaliado por um
+    administrador, sendo aceito ou não. Anúncios inadequados já
+    publicados podem ser ocultados ou removidos pela moderação, com
+    justificativa registrada, sem que isso interfira no processo de
+    adoção conduzido pelo responsável.
 
-## 10. Considerações finais
+## 11. Considerações finais
 
 A proposta é desenvolver uma plataforma que facilite o acesso da
 população ao serviço de adoção de animais, distribuindo entre a OMG e os
-cidadãos a responsabilidade pela divulgação dos animais.
+cidadãos a responsabilidade pela divulgação dos animais e pela condução
+dos respectivos processos de adoção. A OMG atua na aprovação de
+cadastros, na moderação e no acompanhamento geral da plataforma, sem
+interferir nas adoções conduzidas pelos contribuintes.
 
 O sistema deverá priorizar a simplicidade no cadastro, a acessibilidade
 do espaço público e a organização dos processos de adoção.
@@ -310,7 +433,7 @@ A documentação apresentada representa uma primeira versão dos requisitos
 funcionais do projeto. Algumas funcionalidades e regras de negócio ainda
 dependem de validação com as partes interessadas.
 
-## 11. Próximas etapas recomendadas
+## 12. Próximas etapas recomendadas
 
 Antes de iniciar o desenvolvimento, recomenda-se transformar esta
 documentação em três artefatos complementares:
