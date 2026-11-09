@@ -29,6 +29,8 @@ frontend/
 │   └── main.tsx     # entrypoint
 ├── index.html
 ├── package.json
+├── Dockerfile       # node:22-alpine; Vite dev em 0.0.0.0:5173 via docker compose
+├── .dockerignore
 └── vite.config.ts
 ```
 

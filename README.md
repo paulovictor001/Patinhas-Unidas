@@ -13,20 +13,25 @@ Sistema de adoção de animais do projeto **Patinhas Unidas**. Este repositório
 ├── backend/                    # API — Django REST Framework
 │   ├── manage.py
 │   ├── requirements.txt
-│   ├── Dockerfile              # placeholder (detalhado na PUP-11)
+│   ├── Dockerfile
+│   ├── .dockerignore
 │   └── patinhas_unidas/        # configuração do projeto Django
 │       ├── settings.py
 │       ├── urls.py
 │       ├── wsgi.py
-│       └── asgi.py
+│       ├── asgi.py
+│       └── management/         # comandos auxiliares (check_infra)
 ├── frontend/                   # Site — React + Vite + TypeScript + Tailwind
 │   ├── public/
 │   ├── scripts/
 │   ├── src/                    # components, pages, sections, data, lib
 │   ├── index.html
 │   ├── package.json
-│   └── vite.config.ts
+│   ├── vite.config.ts
+│   ├── Dockerfile
+│   └── .dockerignore
 ├── docs/                       # documentação de negócio e técnica
+├── docker-compose.yml          # db, backend, frontend e storage (S3)
 ├── .gitattributes
 ├── .gitignore
 ├── AGENTS.md
@@ -46,16 +51,41 @@ Itens planejados nas próximas tarefas do épico de base:
 │   ├── adocoes/                # PUP-12: solicitações e protocolos
 │   ├── moderacao/              # PUP-12: moderação de anúncios
 │   └── common/                 # PUP-12: permissões, paginação e classes base
-├── frontend/
-│   └── src/
-└── docker-compose.yml          # PUP-11: db, backend, frontend e storage (MinIO)
+└── frontend/
+    └── src/
 ```
 
 ## Pré-requisitos
 
 - Python 3.11+
 - Node.js 22+ e npm 11+
-- Docker + Docker Compose (necessário a partir da PUP-11)
+- Docker + Docker Compose
+
+## Ambiente completo com Docker
+
+O `docker-compose.yml` da raiz sobe o ambiente inteiro:
+
+| Serviço | Imagem | Porta no host |
+| --- | --- | --- |
+| `db` | `postgres:17-alpine` | `5432` |
+| `backend` | build de `backend/` (Python 3.12) | `8000` |
+| `frontend` | build de `frontend/` (Node 22) | `5173` |
+| `storage` | `pgsty/silo:RELEASE.2026-10-26T00-00-00Z` | `9000` (S3) / `9001` (console) |
+
+```powershell
+docker compose up --build -d     # sobe os quatro serviços
+docker compose ps                # estado e healthchecks
+docker compose exec backend python manage.py check_infra
+docker compose logs -f backend
+docker compose down              # preserva os volumes
+```
+
+- O backend só inicia depois que o PostgreSQL e o storage ficam saudáveis; ele roda as migrations e sobe em `http://localhost:8000`.
+- O frontend fica em `http://localhost:5173` e usa `VITE_API_URL` (ainda não consumida até a PUP-18).
+- Console do storage: `http://localhost:9001`.
+- As credenciais e portas têm valores padrão de desenvolvimento definidos no próprio compose (`${VAR:-padrão}`), então **não é necessário criar `.env`** nesta etapa. Os arquivos `.env` são formalizados na PUP-16.
+- O storage usa o **SILO** (`pgsty/silo`), fork mantido do MinIO, conforme a decisão registrada na TEC-D08 (documento 04, seção 2.1).
+- `check_infra` valida a conexão com o PostgreSQL (`SELECT 1`) e com o storage (`list_buckets`). O `django-storages`, o bucket privado e as URLs pré-assinadas entram na PUP-14.
 
 ## Backend
 
@@ -68,9 +98,10 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-- Por enquanto o banco de desenvolvimento é o SQLite (`db.sqlite3`, não versionado). A migração para PostgreSQL ocorre na PUP-13.
+- Fora do Docker, o banco de desenvolvimento continua sendo o SQLite (`db.sqlite3`, não versionado); a PUP-13 torna o PostgreSQL definitivo. Dentro do Docker, o backend já usa o serviço `db` (PostgreSQL 17).
 - A API será exposta em `/api/v1/` a partir da PUP-12.
 - O `SECRET_KEY` é lido da variável de ambiente `DJANGO_SECRET_KEY` (com fallback apenas para desenvolvimento). Os arquivos `.env` são formalizados na PUP-16.
+- `python manage.py check_infra` verifica as conexões com o banco e o storage (rodar via Docker: `docker compose exec backend python manage.py check_infra`).
 
 ## Frontend
 

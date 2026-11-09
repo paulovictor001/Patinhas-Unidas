@@ -48,7 +48,7 @@ flowchart LR
 
 **Decisão (TEC-P01):** em desenvolvimento será usado o **MinIO** como serviço S3 local, em um contêiner do Docker Compose.
 
-**A validar (TEC-D08):** a empresa responsável pelo MinIO encerrou a edição comunitária para seguir interesses comerciais, e há relatos de que as imagens oficiais deixaram de ser publicadas. Há forks mantidos pela comunidade, como o `pgsty/minio`, citado em uma [análise de alternativas](https://rmoff.net/2026/01/14/alternatives-to-minio-for-single-node-local-s3/). No início do projeto é preciso definir qual imagem e qual versão serão fixadas no `docker-compose`. Como o código usa apenas o protocolo S3, trocar o serviço no futuro exige só mudança de configuração.
+**Decisão (TEC-D08):** em desenvolvimento será usada a imagem `pgsty/silo:RELEASE.2026-10-26T00-00-00Z`, fork mantido pela comunidade Pigsty, compatível com a API S3 e com as variáveis `MINIO_*`. A escolha decorre do fim da publicação das imagens comunitárias oficiais do MinIO (outubro de 2025). A tag é fixa no `docker-compose.yml` e deve ser revista a cada atualização do ambiente.
 
 ------------------------------------------------------------------------
 
@@ -282,7 +282,6 @@ O site institucional já existe e o sistema será integrado a ele. Ainda não es
 | TEC-D04 | Versões exatas de Python, Django e Node. | Arquivos de dependências e imagens Docker. |
 | TEC-D06 | Quantidade de fotos por animal (BD-P02). | Validação e armazenamento. |
 | TEC-D07 | Estratégia, frequência e retenção do backup e da restauração (RNF-014). | Custo e recuperação de dados. |
-| TEC-D08 | Imagem e versão do MinIO a fixar em desenvolvimento (seção 2.1). | Estabilidade do ambiente local. |
 
 ------------------------------------------------------------------------
 

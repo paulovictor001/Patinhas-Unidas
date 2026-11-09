@@ -31,7 +31,13 @@ SECRET_KEY = os.environ.get(
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get(
+        'DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1'
+    ).split(',')
+    if host.strip()
+]
 
 
 # Application definition
@@ -44,6 +50,9 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    # O pacote do projeto hospeda comandos de management (check_infra) até a
+    # PUP-12 criar o app common/. Remover depois que o comando for movido.
+    'patinhas_unidas',
 ]
 
 MIDDLEWARE = [
@@ -79,12 +88,26 @@ WSGI_APPLICATION = 'patinhas_unidas.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': BASE_DIR / 'db.sqlite3',
+# No Docker Compose (PUP-11) o PostgreSQL é usado quando POSTGRES_HOST existe.
+# Fora dele, mantém-se o SQLite local até a PUP-13 tornar o PostgreSQL definitivo.
+if os.environ.get('POSTGRES_HOST'):
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('POSTGRES_DB', 'patinhas'),
+            'USER': os.environ.get('POSTGRES_USER', 'patinhas'),
+            'PASSWORD': os.environ.get('POSTGRES_PASSWORD', ''),
+            'HOST': os.environ['POSTGRES_HOST'],
+            'PORT': os.environ.get('POSTGRES_PORT', '5432'),
+        }
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': BASE_DIR / 'db.sqlite3',
+        }
+    }
 
 
 # Password validation
@@ -127,3 +150,13 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# Armazenamento compatível com S3
+# Usado pelo comando check_infra nesta etapa (PUP-11). O django-storages,
+# o bucket privado e as URLs pré-assinadas entram na PUP-14.
+S3_ENDPOINT_URL = os.environ.get('S3_ENDPOINT_URL', '')
+S3_ACCESS_KEY = os.environ.get('S3_ACCESS_KEY', '')
+S3_SECRET_KEY = os.environ.get('S3_SECRET_KEY', '')
+S3_BUCKET = os.environ.get('S3_BUCKET', 'patinhas')
+S3_REGION = os.environ.get('S3_REGION', 'us-east-1')

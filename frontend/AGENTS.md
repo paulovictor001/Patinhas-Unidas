@@ -8,6 +8,7 @@ Projeto do site institucional (Vite 8 + React 19 + TS + Tailwind v4). Não há C
 
 - Commands: `npm run dev` | `npm run build` (`tsc -b && vite build` — typecheck runs first) | `npm run lint` | `npm run preview`
 - Lint is `oxlint` (config `.oxlintrc.json`), not ESLint. No tests, no formatter config.
+- Docker: `Dockerfile` (node:22-alpine + `npm ci`) sobe o Vite dev em `0.0.0.0:5173` via `docker compose up`. `.dockerignore` exclui `node_modules/` e `dist/`. O compose monta `./frontend` e usa o volume `frontend_node_modules` para não misturar binários do host (Windows) com o container Linux.
 - Entrypoints: `src/main.tsx` → `src/App.tsx` (`BrowserRouter` from `react-router`, `ScrollManager` restores scroll on navigation). Routes: `/` (`Home`), `/animais` (`AnimaisPage`), `/doacao` (`DoacaoPage`), `/voluntariado` (`VoluntariadoPage`), `/denuncias` (`DenunciasPage`), `/animal/:id` (`AnimalPage`), `/animal/:id/adotar` (`AdocaoPage` = `ProcessoAdocao` + `AdocaoForm`); fallback `*` redirects to `/`. Home has no Adoção/Doação sections — only CTA cards linking to `/animais` and `/doacao`.
 - Styling is Tailwind v4: plugin in `vite.config.ts`, tokens via `@theme` in `src/index.css` (e.g. `bg-creme`, `text-preto`, `text-laranja`). Use existing tokens, don't add arbitrary colors. Images wider than their grid column overflow — use `w-full` + `aspect-*`, not fixed widths.
 - `src/vite-env.d.ts` declares `*.jfif` (and other asset) modules for TS.

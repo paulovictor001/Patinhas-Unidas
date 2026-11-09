@@ -25,8 +25,9 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 ├── backend/
 │   ├── manage.py
 │   ├── requirements.txt
-│   ├── Dockerfile              # placeholder (PUP-11)
-│   └── patinhas_unidas/        # settings, urls, wsgi, asgi
+│   ├── Dockerfile
+│   ├── .dockerignore
+│   └── patinhas_unidas/        # settings, urls, wsgi, asgi, management/
 ├── frontend/
 │   ├── src/                    # components, pages, sections, data, lib
 │   ├── public/
@@ -34,8 +35,11 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.ts
+│   ├── Dockerfile
+│   ├── .dockerignore
 │   └── AGENTS.md               # instruções específicas do frontend
 ├── docs/
+├── docker-compose.yml          # db, backend, frontend e storage (S3)
 ├── .gitignore
 ├── .gitattributes
 ├── README.md
@@ -44,9 +48,25 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 
 Planejado (não criar antecipadamente):
 
-- PUP-11: `docker-compose.yml` na raiz (`db`, `backend`, `frontend`, `storage`).
 - PUP-12: renomear `backend/patinhas_unidas/` para `backend/config/` e criar os apps `usuarios/`, `animais/`, `adocoes/`, `moderacao/` e `common/`.
-- PUP-13: PostgreSQL; PUP-14: MinIO/S3; PUP-16: `.env` e CORS/CSRF.
+- PUP-13: tornar o PostgreSQL definitivo e remover o fallback SQLite; PUP-14: `django-storages`, bucket privado e URLs pré-assinadas; PUP-16: `.env` e CORS/CSRF.
+
+## Ambiente Docker
+
+`docker-compose.yml` na raiz sobe `db` (PostgreSQL 17), `backend`, `frontend` e `storage` (`pgsty/silo`, tag fixa `RELEASE.2026-10-26T00-00-00Z`, S3 em `:9000` e console em `:9001`).
+
+```powershell
+docker compose up --build -d
+docker compose ps
+docker compose exec backend python manage.py check_infra
+docker compose logs -f backend
+docker compose down             # preserva os volumes
+```
+
+- Healthchecks: `pg_isready` no `db` e `silo healthcheck ready` no `storage`; o backend espera ambos ficarem saudáveis.
+- Credenciais e portas usam defaults `${VAR:-...}` no compose — nenhum `.env` é necessário nesta etapa (PUP-16).
+- `check_infra` valida o PostgreSQL (`SELECT 1`) e o storage (`list_buckets`).
+- O pacote `patinhas_unidas` está em `INSTALLED_APPS` **apenas** para expor o comando `check_infra`; remova essa entrada quando a PUP-12 mover o comando para `common/`.
 
 ## Comandos
 
@@ -75,8 +95,8 @@ python manage.py check
 
 - **Idioma:** código e identificadores em inglês; textos de UI, documentação e mensagens de commit em português.
 - **Commits:** padrão já usado no repositório — `feat:`, `fix:`, `chore:`, `docs:`, `merge:`.
-- **Segredos:** nunca versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/`, `db.sqlite3` ou `__pycache__/`. `SECRET_KEY` vem de `DJANGO_SECRET_KEY`.
-- **Escopo:** não antecipe tarefas de outras issues (ex.: não criar `docker-compose.yml` antes da PUP-11, nem os apps Django antes da PUP-12).
+- **Segredos:** nunca versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/`, `db.sqlite3` ou `__pycache__/`. `SECRET_KEY` vem de `DJANGO_SECRET_KEY`. No Docker, `POSTGRES_*` e `S3_*` vêm do ambiente com defaults de desenvolvimento no `docker-compose.yml`.
+- **Escopo:** não antecipe tarefas de outras issues (ex.: não criar os apps Django antes da PUP-12 nem o `django-storages` antes da PUP-14).
 - **Frontend:** detalhes de componentes, rotas, tokens de tema e conteúdo estão em [`frontend/AGENTS.md`](./frontend/AGENTS.md).
 
 ## Checklist ao finalizar uma alteração
