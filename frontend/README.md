@@ -31,6 +31,7 @@ frontend/
 ├── package.json
 ├── Dockerfile       # node:22-alpine; Vite dev em 0.0.0.0:5173 via docker compose
 ├── .dockerignore
+├── .env.example     # VITE_API_URL (consumida a partir da PUP-18)
 └── vite.config.ts
 ```
 

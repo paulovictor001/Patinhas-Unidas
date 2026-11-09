@@ -23,11 +23,21 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 ```text
 .
 ├── backend/
-│   ├── manage.py
+│   ├── manage.py               # DJANGO_SETTINGS_MODULE padrão: config.settings.dev
 │   ├── requirements.txt
 │   ├── Dockerfile
 │   ├── .dockerignore
-│   └── patinhas_unidas/        # settings, urls, wsgi, asgi, management/
+│   ├── .env.example
+│   ├── config/
+│   │   ├── settings/           # base.py, dev.py, prod.py
+│   │   ├── urls.py             # /admin/ e /api/v1/
+│   │   ├── wsgi.py
+│   │   └── asgi.py
+│   ├── common/                 # views/urls de saúde + management/commands/check_infra
+│   ├── usuarios/               # esqueleto; modelos no épico 2
+│   ├── animais/                # esqueleto; modelos no épico 2
+│   ├── adocoes/                # esqueleto; modelos no épico 2
+│   └── moderacao/              # esqueleto; modelos no épico 2
 ├── frontend/
 │   ├── src/                    # components, pages, sections, data, lib
 │   ├── public/
@@ -37,19 +47,26 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 │   ├── vite.config.ts
 │   ├── Dockerfile
 │   ├── .dockerignore
+│   ├── .env.example            # VITE_API_URL
 │   └── AGENTS.md               # instruções específicas do frontend
 ├── docs/
 ├── docker-compose.yml          # db, backend, frontend e storage (S3)
+├── .env.example                # variáveis lidas pelo Docker Compose
 ├── .gitignore
 ├── .gitattributes
 ├── README.md
 └── AGENTS.md
 ```
 
-Planejado (não criar antecipadamente):
+Pendências do épico de base (PUP-14, 15, 17, 18 e 19):
 
-- PUP-12: renomear `backend/patinhas_unidas/` para `backend/config/` e criar os apps `usuarios/`, `animais/`, `adocoes/`, `moderacao/` e `common/`.
-- PUP-13: tornar o PostgreSQL definitivo e remover o fallback SQLite; PUP-14: `django-storages`, bucket privado e URLs pré-assinadas; PUP-16: `.env` e CORS/CSRF.
+- PUP-14: `django-storages`, bucket privado, upload e URLs pré-assinadas.
+- PUP-15: JWT em cookie `HttpOnly` com rotação/blacklist.
+- PUP-17: OpenAPI com `drf-spectacular`.
+- PUP-18: cliente HTTP no frontend com `credentials: include`.
+- PUP-19: scripts de qualidade e README final de execução local.
+
+Os modelos de negócio dos apps (`usuarios`, `animais`, `adocoes`, `moderacao`) entram no épico 2, não aqui.
 
 ## Ambiente Docker
 
@@ -64,9 +81,9 @@ docker compose down             # preserva os volumes
 ```
 
 - Healthchecks: `pg_isready` no `db` e `silo healthcheck ready` no `storage`; o backend espera ambos ficarem saudáveis.
-- Credenciais e portas usam defaults `${VAR:-...}` no compose — nenhum `.env` é necessário nesta etapa (PUP-16).
-- `check_infra` valida o PostgreSQL (`SELECT 1`) e o storage (`list_buckets`).
-- O pacote `patinhas_unidas` está em `INSTALLED_APPS` **apenas** para expor o comando `check_infra`; remova essa entrada quando a PUP-12 mover o comando para `common/`.
+- Credenciais e portas usam defaults `${VAR:-...}` no compose. O `.env` da raiz é opcional; `backend/.env` e `frontend/.env` são carregados quando existem (`env_file` com `required: false`).
+- `check_infra` (app `common`) valida o PostgreSQL (`SELECT 1`) e o storage (`list_buckets`). O PostgreSQL é o banco definitivo desde a PUP-13.
+- O backend usa `config.settings.dev` no compose e no `manage.py`; `wsgi.py`/`asgi.py` usam `config.settings.prod`.
 
 ## Comandos
 
@@ -86,17 +103,22 @@ Backend (executar dentro de `backend/`):
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env     # opcional; padrões já funcionam com o db do compose
 python manage.py migrate
 python manage.py runserver
 python manage.py check
 ```
 
+- O banco é sempre PostgreSQL: `POSTGRES_*` com padrão `localhost:5432` fora do Docker e `db:5432` no compose.
+- `config.settings.dev` é o padrão do `manage.py`; `config.settings.prod` é usado por WSGI/ASGI e recusa o `SECRET_KEY` de desenvolvimento.
+- Rotas: `/admin/`, `/api/v1/` e `/api/v1/health/` (health check em `common/views.py`).
+
 ## Convenções
 
 - **Idioma:** código e identificadores em inglês; textos de UI, documentação e mensagens de commit em português.
 - **Commits:** padrão já usado no repositório — `feat:`, `fix:`, `chore:`, `docs:`, `merge:`.
-- **Segredos:** nunca versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/`, `db.sqlite3` ou `__pycache__/`. `SECRET_KEY` vem de `DJANGO_SECRET_KEY`. No Docker, `POSTGRES_*` e `S3_*` vêm do ambiente com defaults de desenvolvimento no `docker-compose.yml`.
-- **Escopo:** não antecipe tarefas de outras issues (ex.: não criar os apps Django antes da PUP-12 nem o `django-storages` antes da PUP-14).
+- **Segredos:** nunca versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/` ou `__pycache__/`. `SECRET_KEY` vem de `DJANGO_SECRET_KEY`. No Docker, `POSTGRES_*` e `S3_*` vêm do ambiente com defaults de desenvolvimento no `docker-compose.yml`; os exemplos versionados são `.env.example` na raiz, em `backend/` e em `frontend/`.
+- **Escopo:** não antecipe tarefas de outras issues (ex.: não criar modelos nos apps antes do épico 2 nem instalar `django-storages` antes da PUP-14).
 - **Frontend:** detalhes de componentes, rotas, tokens de tema e conteúdo estão em [`frontend/AGENTS.md`](./frontend/AGENTS.md).
 
 ## Checklist ao finalizar uma alteração

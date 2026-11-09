@@ -15,12 +15,20 @@ Sistema de adoção de animais do projeto **Patinhas Unidas**. Este repositório
 │   ├── requirements.txt
 │   ├── Dockerfile
 │   ├── .dockerignore
-│   └── patinhas_unidas/        # configuração do projeto Django
-│       ├── settings.py
-│       ├── urls.py
-│       ├── wsgi.py
-│       ├── asgi.py
-│       └── management/         # comandos auxiliares (check_infra)
+│   ├── .env.example
+│   ├── config/                 # configuração do projeto Django
+│   │   ├── settings/
+│   │   │   ├── base.py         # configurações comuns
+│   │   │   ├── dev.py          # desenvolvimento (padrão do manage.py)
+│   │   │   └── prod.py         # produção (WSGI/ASGI)
+│   │   ├── urls.py             # /admin/ e /api/v1/
+│   │   ├── wsgi.py
+│   │   └── asgi.py
+│   ├── common/                 # classes reutilizáveis e check_infra
+│   ├── usuarios/               # app vazio; modelos no épico 2
+│   ├── animais/                # app vazio; modelos no épico 2
+│   ├── adocoes/                # app vazio; modelos no épico 2
+│   └── moderacao/              # app vazio; modelos no épico 2
 ├── frontend/                   # Site — React + Vite + TypeScript + Tailwind
 │   ├── public/
 │   ├── scripts/
@@ -29,31 +37,18 @@ Sistema de adoção de animais do projeto **Patinhas Unidas**. Este repositório
 │   ├── package.json
 │   ├── vite.config.ts
 │   ├── Dockerfile
-│   └── .dockerignore
+│   ├── .dockerignore
+│   └── .env.example
 ├── docs/                       # documentação de negócio e técnica
 ├── docker-compose.yml          # db, backend, frontend e storage (S3)
+├── .env.example                # variáveis lidas pelo Docker Compose
 ├── .gitattributes
 ├── .gitignore
 ├── AGENTS.md
 └── README.md
 ```
 
-### Estrutura-alvo (TEC-P14)
-
-Itens planejados nas próximas tarefas do épico de base:
-
-```text
-.
-├── backend/
-│   ├── config/                 # PUP-12: renomear patinhas_unidas/ para config/
-│   ├── usuarios/               # PUP-12: tabela usuarios e autenticação
-│   ├── animais/                # PUP-12: animais, fotos e análises de cadastro
-│   ├── adocoes/                # PUP-12: solicitações e protocolos
-│   ├── moderacao/              # PUP-12: moderação de anúncios
-│   └── common/                 # PUP-12: permissões, paginação e classes base
-└── frontend/
-    └── src/
-```
+Os apps `usuarios`, `animais`, `adocoes` e `moderacao` existem apenas como esqueleto (PUP-12); os modelos entram no épico de modelagem do banco.
 
 ## Pré-requisitos
 
@@ -83,7 +78,7 @@ docker compose down              # preserva os volumes
 - O backend só inicia depois que o PostgreSQL e o storage ficam saudáveis; ele roda as migrations e sobe em `http://localhost:8000`.
 - O frontend fica em `http://localhost:5173` e usa `VITE_API_URL` (ainda não consumida até a PUP-18).
 - Console do storage: `http://localhost:9001`.
-- As credenciais e portas têm valores padrão de desenvolvimento definidos no próprio compose (`${VAR:-padrão}`), então **não é necessário criar `.env`** nesta etapa. Os arquivos `.env` são formalizados na PUP-16.
+- As credenciais e portas têm valores padrão de desenvolvimento definidos no próprio compose (`${VAR:-padrão}`), então o `.env` é **opcional**: copie `.env.example` para `.env` apenas se precisar sobrescrever algo. Os serviços leem `backend/.env` e `frontend/.env` quando esses arquivos existem (`env_file` com `required: false`).
 - O storage usa o **SILO** (`pgsty/silo`), fork mantido do MinIO, conforme a decisão registrada na TEC-D08 (documento 04, seção 2.1).
 - `check_infra` valida a conexão com o PostgreSQL (`SELECT 1`) e com o storage (`list_buckets`). O `django-storages`, o bucket privado e as URLs pré-assinadas entram na PUP-14.
 
@@ -94,13 +89,16 @@ cd backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env     # opcional: sobrescreve os padrões de desenvolvimento
 python manage.py migrate
 python manage.py runserver
+python manage.py check
 ```
 
-- Fora do Docker, o banco de desenvolvimento continua sendo o SQLite (`db.sqlite3`, não versionado); a PUP-13 torna o PostgreSQL definitivo. Dentro do Docker, o backend já usa o serviço `db` (PostgreSQL 17).
-- A API será exposta em `/api/v1/` a partir da PUP-12.
-- O `SECRET_KEY` é lido da variável de ambiente `DJANGO_SECRET_KEY` (com fallback apenas para desenvolvimento). Os arquivos `.env` são formalizados na PUP-16.
+- O banco definitivo é o **PostgreSQL** (PUP-13); o fallback SQLite foi removido. Fora do Docker, o padrão é `localhost:5432` com as credenciais de `.env.example` — suba o serviço com `docker compose up -d db`.
+- O `manage.py` usa `config.settings.dev` por padrão; `config.settings.prod` é usado por `wsgi.py`/`asgi.py` e exige um `DJANGO_SECRET_KEY` real.
+- A API responde em `/api/v1/` (saúde em `/api/v1/` e `/api/v1/health/`). O admin continua em `/admin/`.
+- O `SECRET_KEY` é lido de `DJANGO_SECRET_KEY`. O `.env` do backend é carregado automaticamente por `python-dotenv` quando existe.
 - `python manage.py check_infra` verifica as conexões com o banco e o storage (rodar via Docker: `docker compose exec backend python manage.py check_infra`).
 
 ## Frontend
@@ -113,9 +111,25 @@ npm run build    # typecheck (tsc -b) + build de produção
 npm run lint     # oxlint
 ```
 
+## Variáveis de ambiente
+
+Cada componente tem seu próprio exemplo versionado; o `.env` real nunca entra no Git.
+
+| Arquivo | Lido por | Conteúdo |
+| --- | --- | --- |
+| `.env` (raiz) | Docker Compose | Credenciais/portas do banco e do storage, `DJANGO_*`, CORS/CSRF e `VITE_API_URL`. |
+| `backend/.env` | Django (`python-dotenv`) | Banco, storage, `SECRET_KEY`, hosts e origens permitidas. |
+| `frontend/.env` | Vite | Somente valores públicos, como `VITE_API_URL`. |
+
+```powershell
+Copy-Item .env.example .env
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
+```
+
 ## Segredos e variáveis de ambiente
 
-- **Nunca** versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/`, `db.sqlite3` ou `__pycache__/`.
+- **Nunca** versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/` ou `__pycache__/`.
 - Segredos reais ficam em variáveis de ambiente; o repositório contém apenas exemplos (`.env.example`).
 - Se um segredo for commitado por engano, ele deve ser rotacionado e removido do histórico do Git.
 

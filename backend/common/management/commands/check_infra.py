@@ -1,7 +1,7 @@
 """Verifica a conectividade do backend com o banco e o armazenamento S3.
 
-Usado para validar o ambiente Docker Compose (PUP-11). A configuração
-definitiva de PostgreSQL e django-storages fica nas PUP-13 e PUP-14.
+Usado para validar o ambiente Docker Compose. O PostgreSQL é o banco
+definitivo desde a PUP-13; o django-storages fica na PUP-14.
 """
 
 import boto3
