@@ -13,7 +13,7 @@ Guia do monorepo **Patinhas Unidas** para pessoas e agentes de código.
 Monorepo com dois projetos e a documentação do sistema de adoção:
 
 - `frontend/` — site institucional: React 19 + Vite 8 + TypeScript + Tailwind CSS v4 + React Router. Conteúdo estático, sem CMS.
-- `backend/` — API: Django 5.2 + Django REST Framework (views baseadas em `APIView`), JWT em cookie `HttpOnly` (em implementação).
+- `backend/` — API: Django 5.2 + Django REST Framework (views baseadas em `APIView`), JWT em cookie `HttpOnly` (PUP-15), storage S3 privado (PUP-14) e OpenAPI (PUP-17).
 - `docs/` — requisitos, regras de negócio, modelagem e decisões técnicas (documentos 01–04).
 
 A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arquitetura_e_decisoes_tecnicas.md`](./docs/sistema_adocao/04_arquitetura_e_decisoes_tecnicas.md). A decisão **TEC-P14** define o layout do monorepo.
@@ -33,8 +33,8 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 │   │   ├── urls.py             # /admin/ e /api/v1/
 │   │   ├── wsgi.py
 │   │   └── asgi.py
-│   ├── common/                 # views/urls de saúde + management/commands/check_infra
-│   ├── usuarios/               # esqueleto; modelos no épico 2
+│   ├── common/                 # auth JWT, storage S3, validadores e comandos
+│   ├── usuarios/               # rotas de autenticação; modelos no épico 2
 │   ├── animais/                # esqueleto; modelos no épico 2
 │   ├── adocoes/                # esqueleto; modelos no épico 2
 │   └── moderacao/              # esqueleto; modelos no épico 2
@@ -58,13 +58,16 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 └── AGENTS.md
 ```
 
-Pendências do épico de base (PUP-14, 15, 17, 18 e 19):
+Pendências do épico de base (PUP-18 e PUP-19):
 
-- PUP-14: `django-storages`, bucket privado, upload e URLs pré-assinadas.
-- PUP-15: JWT em cookie `HttpOnly` com rotação/blacklist.
-- PUP-17: OpenAPI com `drf-spectacular`.
 - PUP-18: cliente HTTP no frontend com `credentials: include`.
 - PUP-19: scripts de qualidade e README final de execução local.
+
+Já implementado no backend:
+
+- PUP-15: JWT em cookie `HttpOnly` com rotação/blacklist e CSRF.
+- PUP-14: `django-storages`, bucket privado, chave de upload e URLs pré-assinadas.
+- PUP-17: OpenAPI com `drf-spectacular` em `/api/schema/`, `/api/docs/` e `/api/redoc/`.
 
 Os modelos de negócio dos apps (`usuarios`, `animais`, `adocoes`, `moderacao`) entram no épico 2, não aqui.
 
@@ -82,7 +85,10 @@ docker compose down             # preserva os volumes
 
 - Healthchecks: `pg_isready` no `db` e `silo healthcheck ready` no `storage`; o backend espera ambos ficarem saudáveis.
 - Credenciais e portas usam defaults `${VAR:-...}` no compose. O `.env` da raiz é opcional; `backend/.env` e `frontend/.env` são carregados quando existem (`env_file` com `required: false`).
-- `check_infra` (app `common`) valida o PostgreSQL (`SELECT 1`) e o storage (`list_buckets`). O PostgreSQL é o banco definitivo desde a PUP-13.
+- O comando do backend executa `ensure_bucket` (cria o bucket se faltar), `migrate` e depois sobe o `runserver`.
+- `check_infra` (app `common`) valida o PostgreSQL (`SELECT 1`) e o bucket S3 (`head_bucket`). O PostgreSQL é o banco definitivo desde a PUP-13.
+- `storage_smoke_test` grava um arquivo privado, confirma que o acesso direto é negado, lê por URL pré-assinada e remove o arquivo.
+- No Docker, o backend acessa o storage por `storage:9000`, mas assina as URLs para o navegador com `S3_PUBLIC_ENDPOINT_URL` (padrão `http://localhost:9000`).
 - O backend usa `config.settings.dev` no compose e no `manage.py`; `wsgi.py`/`asgi.py` usam `config.settings.prod`.
 
 ## Comandos
@@ -111,14 +117,26 @@ python manage.py check
 
 - O banco é sempre PostgreSQL: `POSTGRES_*` com padrão `localhost:5432` fora do Docker e `db:5432` no compose.
 - `config.settings.dev` é o padrão do `manage.py`; `config.settings.prod` é usado por WSGI/ASGI e recusa o `SECRET_KEY` de desenvolvimento.
-- Rotas: `/admin/`, `/api/v1/` e `/api/v1/health/` (health check em `common/views.py`).
+- Rotas de infraestrutura: `/admin/`, `/api/v1/`, `/api/v1/health/`, `/api/schema/`, `/api/docs/` e `/api/redoc/`.
+- Rotas de autenticação: `POST /api/v1/auth/login/`, `POST /api/v1/auth/refresh/`, `POST /api/v1/auth/logout/` e `GET /api/v1/auth/me/`.
+- Comandos do backend: `python manage.py ensure_bucket`, `python manage.py check_infra`, `python manage.py storage_smoke_test`, `python manage.py test` e `python manage.py spectacular --file schema.yml --validate`.
+
+## Autenticação e storage
+
+- **JWT:** `djangorestframework-simplejwt` com access de 15 min, refresh de 7 dias, `ROTATE_REFRESH_TOKENS` e `BLACKLIST_AFTER_ROTATION`. O app `rest_framework_simplejwt.token_blacklist` exige migrations.
+- **Cookies:** `access` (path `/api/v1/`), `refresh` (path `/api/v1/auth/`) e `csrftoken`. Todos são `HttpOnly`, exceto o CSRF; `Secure` é forçado em produção e `SameSite=Lax`.
+- **CSRF:** `CookieJWTAuthentication` usa `enforce_csrf` em métodos de escrita autenticados; `refresh` e `logout` também exigem `X-CSRFToken`. O login é isento (ainda não há cookie).
+- **Permissões:** o padrão do DRF é `IsAuthenticated`; rotas públicas precisam declarar `AllowAny` (ou `permission_classes = []`).
+- **Storage:** `common.storage.PrivateMediaStorage` (bucket privado, sem URL pública). Use `presigned_url(key)` para leitura, `animal_photo_upload_to` para a chave `animais/{animal_id}/{uuid}.{ext}` e `validate_image_file` para JPEG/PNG/WebP até 5 MB.
+- **Storage no Docker:** o endpoint interno é `storage:9000`; `S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`) é usado para assinar URLs que o navegador consegue abrir.
+- **OpenAPI:** `drf-spectacular` gera o schema das rotas; novas views baseadas em `APIView` devem usar `@extend_schema` (request, responses e tags).
 
 ## Convenções
 
 - **Idioma:** código e identificadores em inglês; textos de UI, documentação e mensagens de commit em português.
 - **Commits:** padrão já usado no repositório — `feat:`, `fix:`, `chore:`, `docs:`, `merge:`.
 - **Segredos:** nunca versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/` ou `__pycache__/`. `SECRET_KEY` vem de `DJANGO_SECRET_KEY`. No Docker, `POSTGRES_*` e `S3_*` vêm do ambiente com defaults de desenvolvimento no `docker-compose.yml`; os exemplos versionados são `.env.example` na raiz, em `backend/` e em `frontend/`.
-- **Escopo:** não antecipe tarefas de outras issues (ex.: não criar modelos nos apps antes do épico 2 nem instalar `django-storages` antes da PUP-14).
+- **Escopo:** não antecipe tarefas de outras issues (ex.: não criar modelos nos apps antes do épico 2).
 - **Frontend:** detalhes de componentes, rotas, tokens de tema e conteúdo estão em [`frontend/AGENTS.md`](./frontend/AGENTS.md).
 
 ## Checklist ao finalizar uma alteração

@@ -60,7 +60,9 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:-patinhas-dev-secret}
       S3_BUCKET: ${S3_BUCKET:-patinhas}
       S3_REGION: ${S3_REGION:-us-east-1}
-    command: sh -c "python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"
+      S3_PUBLIC_ENDPOINT_URL: ${S3_PUBLIC_ENDPOINT_URL:-http://localhost:9000}
+      S3_PRESIGN_EXPIRE: ${S3_PRESIGN_EXPIRE:-900}
+    command: sh -c "python manage.py ensure_bucket && python manage.py migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"
     ports:
       - "${BACKEND_PORT:-8000}:8000"
     volumes:

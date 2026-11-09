@@ -1,17 +1,15 @@
-"""Verifica a conectividade do backend com o banco e o armazenamento S3.
+"""Verifica a conectividade do backend com o banco e o bucket S3."""
 
-Usado para validar o ambiente Docker Compose. O PostgreSQL é o banco
-definitivo desde a PUP-13; o django-storages fica na PUP-14.
-"""
-
-import boto3
+from botocore.exceptions import ClientError
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
+from common.s3 import s3_client
+
 
 class Command(BaseCommand):
-    help = 'Verifica a conectividade com o PostgreSQL e o armazenamento S3.'
+    help = 'Verifica a conectividade com o PostgreSQL e o bucket S3.'
 
     def handle(self, *args, **options):
         self._check_database()
@@ -30,18 +28,14 @@ class Command(BaseCommand):
         self.stdout.write(self.style.SUCCESS('Banco de dados: OK'))
 
     def _check_storage(self):
-        if not settings.S3_ENDPOINT_URL:
-            raise CommandError('S3_ENDPOINT_URL não configurado.')
-
-        client = boto3.client(
-            's3',
-            endpoint_url=settings.S3_ENDPOINT_URL,
-            aws_access_key_id=settings.S3_ACCESS_KEY,
-            aws_secret_access_key=settings.S3_SECRET_KEY,
-            region_name=settings.S3_REGION,
-        )
+        client = s3_client()
         try:
-            client.list_buckets()
-        except Exception as exc:
-            raise CommandError(f'Falha ao acessar o storage: {exc}') from exc
-        self.stdout.write(self.style.SUCCESS('Storage: OK'))
+            client.head_bucket(Bucket=settings.S3_BUCKET)
+        except ClientError as exc:
+            raise CommandError(
+                f'Falha ao acessar o bucket {settings.S3_BUCKET}: {exc}. '
+                'Rode "python manage.py ensure_bucket" para criá-lo.'
+            ) from exc
+        self.stdout.write(
+            self.style.SUCCESS(f'Storage: OK (bucket {settings.S3_BUCKET})')
+        )

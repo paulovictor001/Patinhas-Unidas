@@ -24,8 +24,8 @@ Sistema de adoção de animais do projeto **Patinhas Unidas**. Este repositório
 │   │   ├── urls.py             # /admin/ e /api/v1/
 │   │   ├── wsgi.py
 │   │   └── asgi.py
-│   ├── common/                 # classes reutilizáveis e check_infra
-│   ├── usuarios/               # app vazio; modelos no épico 2
+│   ├── common/                 # auth JWT, storage S3, validadores e comandos
+│   ├── usuarios/               # rotas de autenticação; modelos no épico 2
 │   ├── animais/                # app vazio; modelos no épico 2
 │   ├── adocoes/                # app vazio; modelos no épico 2
 │   └── moderacao/              # app vazio; modelos no épico 2
@@ -48,7 +48,15 @@ Sistema de adoção de animais do projeto **Patinhas Unidas**. Este repositório
 └── README.md
 ```
 
-Os apps `usuarios`, `animais`, `adocoes` e `moderacao` existem apenas como esqueleto (PUP-12); os modelos entram no épico de modelagem do banco.
+Os apps `usuarios`, `animais`, `adocoes` e `moderacao` ainda não têm modelos de negócio (épico 2). O app `usuarios` já expõe as rotas de autenticação da PUP-15, e o app `common` concentra a infraestrutura reutilizável:
+
+| Arquivo | Responsabilidade |
+| --- | --- |
+| `common/authentication.py` | `CookieJWTAuthentication` (lê o token do cookie) e verificação de CSRF. |
+| `common/cookies.py` | Grava/remove os cookies `access`, `refresh` e `csrftoken`. |
+| `common/storage.py` | Storage S3 privado, chave `animais/{animal_id}/{uuid}.{ext}` e `presigned_url()`. |
+| `common/validators.py` | Validação de JPEG/PNG/WebP até 5 MB (TEC-P12). |
+| `common/s3.py` | Cliente boto3 compartilhado (interno e endpoint público). |
 
 ## Pré-requisitos
 
@@ -75,12 +83,12 @@ docker compose logs -f backend
 docker compose down              # preserva os volumes
 ```
 
-- O backend só inicia depois que o PostgreSQL e o storage ficam saudáveis; ele roda as migrations e sobe em `http://localhost:8000`.
+- O backend só inicia depois que o PostgreSQL e o storage ficam saudáveis; ele cria o bucket (`ensure_bucket`), roda as migrations e sobe em `http://localhost:8000`.
 - O frontend fica em `http://localhost:5173` e usa `VITE_API_URL` (ainda não consumida até a PUP-18).
 - Console do storage: `http://localhost:9001`.
 - As credenciais e portas têm valores padrão de desenvolvimento definidos no próprio compose (`${VAR:-padrão}`), então o `.env` é **opcional**: copie `.env.example` para `.env` apenas se precisar sobrescrever algo. Os serviços leem `backend/.env` e `frontend/.env` quando esses arquivos existem (`env_file` com `required: false`).
 - O storage usa o **SILO** (`pgsty/silo`), fork mantido do MinIO, conforme a decisão registrada na TEC-D08 (documento 04, seção 2.1).
-- `check_infra` valida a conexão com o PostgreSQL (`SELECT 1`) e com o storage (`list_buckets`). O `django-storages`, o bucket privado e as URLs pré-assinadas entram na PUP-14.
+- `check_infra` valida o PostgreSQL (`SELECT 1`) e o bucket S3 (`head_bucket`). `storage_smoke_test` faz upload privado, leitura por URL pré-assinada e remoção de um arquivo de teste.
 
 ## Backend
 
@@ -97,9 +105,30 @@ python manage.py check
 
 - O banco definitivo é o **PostgreSQL** (PUP-13); o fallback SQLite foi removido. Fora do Docker, o padrão é `localhost:5432` com as credenciais de `.env.example` — suba o serviço com `docker compose up -d db`.
 - O `manage.py` usa `config.settings.dev` por padrão; `config.settings.prod` é usado por `wsgi.py`/`asgi.py` e exige um `DJANGO_SECRET_KEY` real.
-- A API responde em `/api/v1/` (saúde em `/api/v1/` e `/api/v1/health/`). O admin continua em `/admin/`.
+- A API responde em `/api/v1/` e o admin em `/admin/`. A documentação fica em `/api/docs/` (Swagger) e `/api/redoc/`, com o schema em `/api/schema/` (PUP-17).
 - O `SECRET_KEY` é lido de `DJANGO_SECRET_KEY`. O `.env` do backend é carregado automaticamente por `python-dotenv` quando existe.
-- `python manage.py check_infra` verifica as conexões com o banco e o storage (rodar via Docker: `docker compose exec backend python manage.py check_infra`).
+- `python manage.py check_infra` verifica o banco e o bucket S3 (via Docker: `docker compose exec backend python manage.py check_infra`).
+
+### Autenticação (PUP-15)
+
+| Rota | Descrição |
+| --- | --- |
+| `POST /api/v1/auth/login/` | Aceita `email` **ou** `username` + `password`. Grava `access` e `refresh` em cookies `HttpOnly` e devolve `csrftoken`. |
+| `POST /api/v1/auth/refresh/` | Rotaciona o refresh e emite um novo access. Exige o header `X-CSRFToken`. |
+| `POST /api/v1/auth/logout/` | Coloca o refresh na blacklist e remove os cookies. Exige `X-CSRFToken`. |
+| `GET /api/v1/auth/me/` | Retorna o usuário autenticado pelo cookie de acesso. |
+
+- Access de 15 minutos, refresh de 7 dias, com rotação e blacklist (`rest_framework_simplejwt.token_blacklist`).
+- Cookies `HttpOnly`, `SameSite=Lax` e `Secure` quando `JWT_COOKIE_SECURE=true` (forçado em `prod.py`).
+- A autenticação padrão do DRF lê apenas o cookie; o header `Authorization` não é usado.
+
+### Armazenamento (PUP-14)
+
+- Bucket privado com `django-storages` + `boto3`; leitura apenas por URL pré-assinada de curta duração.
+- Chave no formato `animais/{animal_id}/{uuid}.{ext}` (`animal_photo_upload_to`) e validação de JPEG/PNG/WebP até 5 MB (`validate_image_file`).
+- Em código, use `common.storage.presigned_url(key)` em vez de `file.url`; a expiração padrão é `S3_PRESIGN_EXPIRE=900` segundos.
+- Comandos: `python manage.py ensure_bucket` (cria o bucket) e `python manage.py storage_smoke_test` (upload privado + leitura pré-assinada).
+- `python manage.py test` cobre autenticação e helpers de storage; `python manage.py spectacular --file schema.yml --validate` gera e valida o OpenAPI.
 
 ## Frontend
 

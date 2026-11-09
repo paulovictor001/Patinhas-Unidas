@@ -6,6 +6,7 @@ As configurações específicas ficam em ``dev.py`` e ``prod.py``. O módulo usa
 """
 
 import os
+from datetime import timedelta
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -52,6 +53,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'corsheaders',
     'rest_framework',
+    'rest_framework_simplejwt.token_blacklist',
+    'drf_spectacular',
     'common',
     'usuarios',
     'animais',
@@ -148,6 +151,58 @@ STATIC_URL = 'static/'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 
+# Django REST Framework
+# A autenticação padrão lê o JWT do cookie HttpOnly (TEC-P04), nunca do
+# cabeçalho Authorization. O padrão de permissão é fechar por omissão; as
+# rotas públicas declaram AllowAny explicitamente.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': (
+        'common.authentication.CookieJWTAuthentication',
+    ),
+    'DEFAULT_PERMISSION_CLASSES': (
+        'rest_framework.permissions.IsAuthenticated',
+    ),
+    'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+}
+
+
+# JWT (PUP-15, TEC-P03 a TEC-P06)
+# Access de 15 minutos e refresh de 7 dias, com rotação e blacklist do
+# refresh anterior.
+SIMPLE_JWT = {
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
+    'REFRESH_TOKEN_LIFETIME': timedelta(days=7),
+    'ROTATE_REFRESH_TOKENS': True,
+    'BLACKLIST_AFTER_ROTATION': True,
+    'UPDATE_LAST_LOGIN': True,
+    'AUTH_HEADER_TYPES': ('Bearer',),
+}
+
+JWT_ACCESS_COOKIE_NAME = 'access'
+JWT_REFRESH_COOKIE_NAME = 'refresh'
+JWT_ACCESS_COOKIE_PATH = '/api/v1/'
+JWT_REFRESH_COOKIE_PATH = '/api/v1/auth/'
+JWT_COOKIE_SAMESITE = 'Lax'
+# Em desenvolvimento o backend roda em HTTP; prod.py força True.
+JWT_COOKIE_SECURE = (
+    os.environ.get('JWT_COOKIE_SECURE', 'false').lower() == 'true'
+)
+
+
+# OpenAPI (PUP-17, TEC-P11)
+SPECTACULAR_SETTINGS = {
+    'TITLE': 'Patinhas Unidas API',
+    'DESCRIPTION': (
+        'API do sistema de adoção de animais do projeto Patinhas Unidas.'
+    ),
+    'VERSION': '1.0.0',
+    'SERVE_INCLUDE_SCHEMA': False,
+    'COMPONENT_SPLIT_REQUEST': True,
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.AllowAny'],
+    'SERVE_AUTHENTICATION': [],
+}
+
+
 # CORS e CSRF (PUP-16)
 # O frontend em desenvolvimento roda em outra origem e envia cookies, por isso
 # as credenciais são permitidas e as origens são explícitas.
@@ -163,13 +218,44 @@ CSRF_TRUSTED_ORIGINS = env_list(
 )
 CSRF_COOKIE_SAMESITE = 'Lax'
 SESSION_COOKIE_SAMESITE = 'Lax'
+# O frontend lê o token CSRF pelo JavaScript e o envia em X-CSRFToken.
+CSRF_COOKIE_HTTPONLY = False
 
 
-# Armazenamento compatível com S3
-# Usado pelo comando check_infra nesta etapa. O django-storages, o bucket
-# privado e as URLs pré-assinadas entram na PUP-14.
+# Armazenamento de arquivos (PUP-14, TEC-P12, TEC-P12b e TEC-P13)
+# O bucket é privado e a leitura acontece apenas por URL pré-assinada de
+# curta duração. O django-storages usa estas variáveis AWS_*.
 S3_ENDPOINT_URL = os.environ.get('S3_ENDPOINT_URL', '')
 S3_ACCESS_KEY = os.environ.get('S3_ACCESS_KEY', '')
 S3_SECRET_KEY = os.environ.get('S3_SECRET_KEY', '')
 S3_BUCKET = os.environ.get('S3_BUCKET', 'patinhas')
 S3_REGION = os.environ.get('S3_REGION', 'us-east-1')
+S3_PRESIGN_EXPIRE = int(os.environ.get('S3_PRESIGN_EXPIRE', '900'))
+# Endereço usado nas URLs pré-assinadas devolvidas ao navegador. No Docker,
+# o backend acessa o storage por ``storage:9000``, mas o navegador precisa de
+# ``localhost:9000``.
+S3_PUBLIC_ENDPOINT_URL = (
+    os.environ.get('S3_PUBLIC_ENDPOINT_URL') or S3_ENDPOINT_URL
+)
+
+AWS_S3_ENDPOINT_URL = S3_ENDPOINT_URL or None
+AWS_ACCESS_KEY_ID = S3_ACCESS_KEY
+AWS_SECRET_ACCESS_KEY = S3_SECRET_KEY
+AWS_STORAGE_BUCKET_NAME = S3_BUCKET
+AWS_S3_REGION_NAME = S3_REGION
+AWS_S3_ADDRESSING_STYLE = 'path'
+AWS_S3_SIGNATURE_VERSION = 's3v4'
+AWS_DEFAULT_ACL = None
+AWS_S3_FILE_OVERWRITE = False
+AWS_QUERYSTRING_AUTH = True
+AWS_QUERYSTRING_EXPIRE = S3_PRESIGN_EXPIRE
+AWS_S3_OBJECT_PARAMETERS = {'CacheControl': 'private, max-age=3600'}
+
+STORAGES = {
+    'default': {
+        'BACKEND': 'common.storage.PrivateMediaStorage',
+    },
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage',
+    },
+}
