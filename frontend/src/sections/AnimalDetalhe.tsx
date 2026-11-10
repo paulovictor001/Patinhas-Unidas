@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { idadeTexto, type Animal } from "../data/content";
+import { routes } from "../lib/routes";
 import { useSiteContent } from "../lib/useSiteContent";
 
 function iniciais(nome: string): string {
@@ -159,7 +160,7 @@ export default function AnimalDetalhe({ animal }: { animal: Animal }) {
 
             <div className="flex flex-col gap-3 sm:flex-row">
               <Link
-                to={`/animal/${animal.id}/adotar`}
+                to={routes.adopt(animal.id)}
                 className="flex-1 rounded-full bg-terracota px-5 py-2.5 text-center text-sm font-bold text-white shadow hover:bg-terracota-dark"
               >
                 Quero adotar este animal

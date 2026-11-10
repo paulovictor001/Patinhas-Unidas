@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { Animal } from "../data/content";
+import { routes } from "../lib/routes";
 import { useSiteContent, whatsappAdocaoFormUrl } from "../lib/useSiteContent";
 
 const inputClass =
@@ -32,7 +33,7 @@ export default function AdocaoForm({ animal }: { animal: Animal }) {
     <section aria-label={`Adotar ${animal.nome}`} className="bg-creme">
       <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <Link
-          to={`/animal/${animal.id}`}
+          to={routes.animal(animal.id)}
           className="inline-block rounded-full border-2 border-marrom px-4 py-1.5 text-sm font-bold text-marrom hover:bg-marrom hover:text-creme"
         >
           ← Voltar para {animal.nome}

@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { idadeTexto, type Animal } from "../data/content";
+import { routes } from "../lib/routes";
 
 function iniciais(nome: string): string {
   return nome.slice(0, 1).toUpperCase();
@@ -32,7 +33,7 @@ export default function AnimalCard({ animal }: { animal: Animal }) {
           {idadeTexto(animal)} • {animal.sexo} • {animal.raca}
         </p>
         <Link
-          to={`/animal/${animal.id}`}
+          to={routes.animal(animal.id)}
           className="mt-4 block rounded-full bg-terracota px-4 py-3 text-base font-bold text-white hover:bg-terracota-dark"
         >
           Quero adotar

@@ -9,6 +9,7 @@ import DenunciasPage from "./pages/DenunciasPage";
 import DoacaoPage from "./pages/DoacaoPage";
 import VoluntariadoPage from "./pages/VoluntariadoPage";
 import Home from "./pages/Home";
+import { routePatterns, routes } from "./lib/routes";
 
 function App() {
   return (
@@ -18,14 +19,14 @@ function App() {
         <Header />
         <main>
           <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/animais" element={<AnimaisPage />} />
-            <Route path="/doacao" element={<DoacaoPage />} />
-            <Route path="/voluntariado" element={<VoluntariadoPage />} />
-            <Route path="/denuncias" element={<DenunciasPage />} />
-            <Route path="/animal/:id" element={<AnimalPage />} />
-            <Route path="/animal/:id/adotar" element={<AdocaoPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path={routes.home} element={<Home />} />
+            <Route path={routes.animals} element={<AnimaisPage />} />
+            <Route path={routes.donation} element={<DoacaoPage />} />
+            <Route path={routes.volunteer} element={<VoluntariadoPage />} />
+            <Route path={routes.reports} element={<DenunciasPage />} />
+            <Route path={routePatterns.animal} element={<AnimalPage />} />
+            <Route path={routePatterns.adopt} element={<AdocaoPage />} />
+            <Route path="*" element={<Navigate to={routes.home} replace />} />
           </Routes>
         </main>
         <Footer />

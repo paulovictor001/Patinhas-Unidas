@@ -64,6 +64,70 @@ Os apps `usuarios`, `animais`, `adocoes` e `moderacao` ainda não têm modelos d
 - Node.js 22+ e npm 11+
 - Docker + Docker Compose
 
+## Início rápido (passo a passo)
+
+### Opção 1 — ambiente completo no Docker (recomendado)
+
+```powershell
+git clone https://github.com/paulovictor001/Patinhas-Unidas.git
+cd Patinhas-Unidas
+docker compose up --build -d          # 1. sobe db, storage, backend e frontend
+docker compose ps                     # 2. aguarde backend/db/storage como "healthy"
+curl.exe http://localhost:8000/api/v1/health/
+```
+
+1. Abra `http://localhost:5173` (site) e `http://localhost:8000/api/docs/` (API).
+2. Confira a infraestrutura: `docker compose exec backend python manage.py check_infra`.
+3. Crie um usuário para testar o login: `docker compose exec backend python manage.py createsuperuser`.
+4. Encerre com `docker compose down` (os volumes são preservados).
+
+O `.env` é opcional nesse caminho: o compose já traz valores de desenvolvimento. Copie os exemplos apenas se precisar sobrescrever algo (veja [Variáveis de ambiente](#variáveis-de-ambiente)).
+
+### Opção 2 — backend local + Docker só para banco e storage
+
+```powershell
+docker compose up -d db storage       # 1. dependências externas
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt       # 2. dependências Python
+Copy-Item .env.example .env           # 3. opcional
+python manage.py ensure_bucket        # 4. cria o bucket privado
+python manage.py migrate              # 5. aplica as migrations
+python manage.py runserver            # 6. http://localhost:8000
+```
+
+Em outro terminal:
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env           # 7. aponta VITE_API_URL para a API local
+npm run dev                           # 8. http://localhost:5173
+```
+
+### Verificações antes de abrir um PR
+
+```powershell
+# frontend/
+npm run check                         # lint (oxlint) + typecheck + build
+
+# backend/
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py test
+```
+
+### Problemas comuns
+
+| Sintoma | Causa provável | Solução |
+| --- | --- | --- |
+| `port is already allocated` | Porta em uso por outro processo | Ajuste `BACKEND_PORT`, `FRONTEND_PORT`, `POSTGRES_HOST_PORT` ou `S3_HOST_PORT` no `.env` da raiz. |
+| Backend reinicia em loop | Banco/storage ainda não saudáveis | `docker compose logs -f backend` e aguarde os healthchecks. |
+| Login retorna 401 e o cookie não aparece | `VITE_API_URL` apontando para outra origem ou `credentials` ausente | Confirme `frontend/.env` e use o cliente `src/lib/api.ts`. |
+| Erro de CORS/CSRF no navegador | Origem não listada | Ajuste `CORS_ALLOWED_ORIGINS` e `CSRF_TRUSTED_ORIGINS` no `.env` da raiz. |
+| Imagem não abre | URL pública em vez de pré-assinada | Use `common.storage.presigned_url(key)`. |
+
 ## Ambiente completo com Docker
 
 O `docker-compose.yml` da raiz sobe o ambiente inteiro:
@@ -83,8 +147,8 @@ docker compose logs -f backend
 docker compose down              # preserva os volumes
 ```
 
-- O backend só inicia depois que o PostgreSQL e o storage ficam saudáveis; ele cria o bucket (`ensure_bucket`), roda as migrations e sobe em `http://localhost:8000`.
-- O frontend fica em `http://localhost:5173` e usa `VITE_API_URL` (ainda não consumida até a PUP-18).
+- O backend só inicia depois que o PostgreSQL e o storage ficam saudáveis; ele cria o bucket (`ensure_bucket`), roda as migrations e sobe em `http://localhost:8000`. O healthcheck do backend consulta `GET /api/v1/health/`, e o frontend espera esse healthcheck antes de iniciar.
+- O frontend fica em `http://localhost:5173` e consome `VITE_API_URL` pelo cliente HTTP em `frontend/src/lib/api.ts`.
 - Console do storage: `http://localhost:9001`.
 - As credenciais e portas têm valores padrão de desenvolvimento definidos no próprio compose (`${VAR:-padrão}`), então o `.env` é **opcional**: copie `.env.example` para `.env` apenas se precisar sobrescrever algo. Os serviços leem `backend/.env` e `frontend/.env` quando esses arquivos existem (`env_file` com `required: false`).
 - O storage usa o **SILO** (`pgsty/silo`), fork mantido do MinIO, conforme a decisão registrada na TEC-D08 (documento 04, seção 2.1).
@@ -138,7 +202,32 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # typecheck (tsc -b) + build de produção
 npm run lint     # oxlint
+npm run check    # lint + build (use antes de abrir um PR)
 ```
+
+### Cliente HTTP (PUP-18)
+
+`src/lib/api.ts` é o único ponto de acesso à API:
+
+- lê a URL base de `VITE_API_URL` (padrão `http://localhost:8000/api/v1`);
+- envia `credentials: "include"` em todas as requisições, então os cookies `HttpOnly` de autenticação vão junto;
+- em métodos de escrita, envia `X-CSRFToken` lido do cookie `csrftoken`;
+- em um `401`, tenta `POST /auth/refresh/` uma vez e repete a requisição original;
+- normaliza os erros em `ApiError` (`status`, `message`, `fieldErrors`).
+
+```ts
+import { ApiError, api } from "./lib/api";
+import { auth } from "./lib/auth";
+
+const animais = await api.get<unknown[]>("/animais/", { query: { page: 1 } });
+try {
+  const usuario = await auth.login({ email: "tutor@example.com", password: "..." });
+} catch (erro) {
+  if (erro instanceof ApiError) console.log(erro.fieldErrors);
+}
+```
+
+As rotas do site ficam em `src/lib/routes.ts`; as novas áreas (login, conta e moderação) devem ser adicionadas ali e em `src/App.tsx`.
 
 ## Variáveis de ambiente
 

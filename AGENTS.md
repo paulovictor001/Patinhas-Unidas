@@ -39,7 +39,7 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 │   ├── adocoes/                # esqueleto; modelos no épico 2
 │   └── moderacao/              # esqueleto; modelos no épico 2
 ├── frontend/
-│   ├── src/                    # components, pages, sections, data, lib
+│   ├── src/                    # components, pages, sections, data, lib (API/auth/rotas)
 │   ├── public/
 │   ├── scripts/                # geradores auxiliares (ex.: checklist PDF)
 │   ├── index.html
@@ -58,16 +58,14 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 └── AGENTS.md
 ```
 
-Pendências do épico de base (PUP-18 e PUP-19):
+Épico de base **concluído** (PUP-12 a PUP-19):
 
-- PUP-18: cliente HTTP no frontend com `credentials: include`.
-- PUP-19: scripts de qualidade e README final de execução local.
-
-Já implementado no backend:
-
+- PUP-12, PUP-13 e PUP-16: monorepo, Django/PostgreSQL e ambiente Docker.
 - PUP-15: JWT em cookie `HttpOnly` com rotação/blacklist e CSRF.
 - PUP-14: `django-storages`, bucket privado, chave de upload e URLs pré-assinadas.
 - PUP-17: OpenAPI com `drf-spectacular` em `/api/schema/`, `/api/docs/` e `/api/redoc/`.
+- PUP-18: cliente HTTP do frontend (`src/lib/api.ts` e `src/lib/auth.ts`) com `credentials: "include"`, `VITE_API_URL`, CSRF, refresh automático e rotas centralizadas em `src/lib/routes.ts`.
+- PUP-19: `npm run check`, healthcheck do backend no compose e passo a passo de execução no `README.md`.
 
 Os modelos de negócio dos apps (`usuarios`, `animais`, `adocoes`, `moderacao`) entram no épico 2, não aqui.
 
@@ -83,7 +81,7 @@ docker compose logs -f backend
 docker compose down             # preserva os volumes
 ```
 
-- Healthchecks: `pg_isready` no `db` e `silo healthcheck ready` no `storage`; o backend espera ambos ficarem saudáveis.
+- Healthchecks: `pg_isready` no `db`, `silo healthcheck ready` no `storage` e `GET /api/v1/health/` no `backend`; o backend espera banco e storage, e o frontend espera o backend ficar saudável.
 - Credenciais e portas usam defaults `${VAR:-...}` no compose. O `.env` da raiz é opcional; `backend/.env` e `frontend/.env` são carregados quando existem (`env_file` com `required: false`).
 - O comando do backend executa `ensure_bucket` (cria o bucket se faltar), `migrate` e depois sobe o `runserver`.
 - `check_infra` (app `common`) valida o PostgreSQL (`SELECT 1`) e o bucket S3 (`head_bucket`). O PostgreSQL é o banco definitivo desde a PUP-13.
@@ -100,6 +98,7 @@ npm install
 npm run dev      # http://localhost:5173
 npm run build    # tsc -b && vite build
 npm run lint     # oxlint
+npm run check    # lint + build (qualidade antes do PR)
 npm run preview
 ```
 
@@ -121,6 +120,13 @@ python manage.py check
 - Rotas de autenticação: `POST /api/v1/auth/login/`, `POST /api/v1/auth/refresh/`, `POST /api/v1/auth/logout/` e `GET /api/v1/auth/me/`.
 - Comandos do backend: `python manage.py ensure_bucket`, `python manage.py check_infra`, `python manage.py storage_smoke_test`, `python manage.py test` e `python manage.py spectacular --file schema.yml --validate`.
 
+## Frontend e API (PUP-18)
+
+- **Cliente único:** use `src/lib/api.ts` (`apiRequest` ou `api.get/post/put/patch/delete`). Ele lê `VITE_API_URL`, envia `credentials: "include"`, adiciona `X-CSRFToken` em métodos de escrita, tenta `POST /auth/refresh/` uma vez em `401` e normaliza erros em `ApiError` (`status`, `message`, `fieldErrors`). Não chame `fetch` diretamente.
+- **Autenticação:** `src/lib/auth.ts` expõe `auth.login`, `auth.refresh`, `auth.logout` e `auth.me` com os tipos de `AuthUser`.
+- **Rotas:** `src/lib/routes.ts` centraliza os caminhos atuais; novas áreas devem ser adicionadas ali e em `src/App.tsx`.
+- **Env:** `VITE_API_URL` (sem barra final) é a única variável do frontend; em produção use `/api/v1` porque frontend e API ficam na mesma origem.
+
 ## Autenticação e storage
 
 - **JWT:** `djangorestframework-simplejwt` com access de 15 min, refresh de 7 dias, `ROTATE_REFRESH_TOKENS` e `BLACKLIST_AFTER_ROTATION`. O app `rest_framework_simplejwt.token_blacklist` exige migrations.
@@ -141,6 +147,6 @@ python manage.py check
 
 ## Checklist ao finalizar uma alteração
 
-1. Rodar as verificações do(s) projeto(s) afetado(s) (`npm run build`, `npm run lint`, `python manage.py check`).
+1. Rodar as verificações do(s) projeto(s) afetado(s) (`npm run check`, `python manage.py check`, `python manage.py test`).
 2. Revisar `git status` e confirmar que nenhum segredo ou artefato local foi incluído.
 3. Atualizar este `AGENTS.md` e, se necessário, `README.md` e `frontend/AGENTS.md`.
