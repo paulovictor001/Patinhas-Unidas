@@ -4,9 +4,8 @@
 // (ex.: `import foto from "../assets/foto.jpg"` → `foto: { src: foto, alt: "..." }`).
 // Contato/WhatsApp/Pix seguem placeholders — validar os reais com a ONG.
 
+import img_hero from "../assets/Cada patinha merece um lar.jpg";
 import filhote from "../assets/filhote.jpg";
-import fundo from "../assets/fundo.jfif";
-import padrao from "../assets/Gemini_Generated_Image_k683qzk683qzk683.jfif";
 
 /** Imagem local: `src` é o valor importado de `src/assets` (ou uma URL). */
 export interface Imagem {
@@ -101,13 +100,11 @@ export interface PaginaInicial {
 }
 
 export interface PaginaAdocao {
-  heroSelo: string;
   heroTitulo: string;
   heroDestaque: string;
   heroDescricao: string;
   heroImagem?: Imagem;
   heroTopicos: string[];
-  heroCartaoRotulo: string;
   heroCartaoTexto: string;
   listaTitulo: string;
   listaDescricao: string;
@@ -120,13 +117,11 @@ export interface PaginaAdocao {
 }
 
 export interface PaginaDoacao {
-  heroSelo: string;
   heroTitulo: string;
   heroDestaque: string;
   heroDescricao: string;
   heroImagem?: Imagem;
   heroTopicos: string[];
-  heroCartaoRotulo: string;
   heroCartaoTexto: string;
   ajudaTitulo: string;
   ajudaDescricao: string;
@@ -166,7 +161,6 @@ export interface PassoDenuncia {
 }
 
 export interface PaginaDenuncias {
-  heroSelo: string;
   heroTitulo: string;
   heroDestaque: string;
   heroDescricao: string;
@@ -427,9 +421,7 @@ export const passosDoacao: string[] = [
 // Slides do carrossel do hero (conteúdo mocado).
 export const paginaInicial: PaginaInicial = {
   heroSlides: [
-    { src: filhote, alt: "Filhote resgatado pela Patinhas Unidas" },
-    { src: fundo, alt: "Padrão de patinhas — Patinhas Unidas" },
-    { src: padrao, alt: "Patas da Patinhas Unidas" },
+    { src: img_hero, alt: "imagem de dois animais" },
   ],
   quemSomosTitulo: "Um pequeno grupo com um grande propósito",
   quemSomosDescricao:
@@ -468,18 +460,15 @@ export const paginaInicial: PaginaInicial = {
 };
 
 export const paginaAdocao: PaginaAdocao = {
-  heroSelo: "Adoção responsável",
   heroTitulo: "Adotar muda duas vidas:",
   heroDestaque: "a do animal e a sua.",
   heroDescricao:
     "Todos os animais da Patinhas Unidas são resgatados, cuidados e acompanhados antes de irem para um novo lar. Encontre seu novo melhor amigo e dê a ele uma segunda chance.",
-  heroImagem: { src: filhote, alt: "Filhote ilustrado aguardando adoção" },
   heroTopicos: [
     "Animais resgatados e cuidados",
     "Acompanhamento antes e depois da adoção",
     "Adoção para maiores de 18 anos",
   ],
-  heroCartaoRotulo: "Adoção responsável",
   heroCartaoTexto: "Adotar salva duas vidas: a do animal e a do próximo que ocupa seu lugar.",
   listaTitulo: "Animais disponíveis para adoção",
   listaDescricao:
@@ -500,18 +489,16 @@ export const paginaAdocao: PaginaAdocao = {
 };
 
 export const paginaDoacao: PaginaDoacao = {
-  heroSelo: "Doação",
   heroTitulo: "Sua doação vira",
   heroDestaque: "cuidado todos os dias.",
   heroDescricao:
     "Ração, remédios, castração e cuidados de saúde dependem de doações. Cada contribuição vira cuidado direto para os cães e gatos resgatados pela Patinhas Unidas.",
-  heroImagem: { src: filhote, alt: "Filhote resgatado pela Patinhas Unidas" },
+
   heroTopicos: [
     "Doação via Pix ou WhatsApp",
     "Valor voltado ao cuidado dos animais",
     "Também aceitamos ração e medicamentos",
   ],
-  heroCartaoRotulo: "Ajude a manter o cuidado",
   heroCartaoTexto: "Qualquer valor ajuda a garantir alimentação, saúde e bem-estar.",
   ajudaTitulo: "Como sua doação ajuda",
   ajudaDescricao:
@@ -554,15 +541,12 @@ export const paginaDoacao: PaginaDoacao = {
 };
 
 export interface PaginaVoluntariado {
-  heroSelo: string;
   heroTitulo: string;
   heroDestaque: string;
   heroDescricao: string;
   heroImagem?: Imagem;
   heroTopicos: string[];
-  heroCartaoRotulo: string;
   heroCartaoTexto: string;
-  formSelo: string;
   formTitulo: string;
   formDescricao: string;
   formCartaoTitulo: string;
@@ -575,7 +559,6 @@ export interface PaginaVoluntariado {
 }
 
 export const paginaVoluntariado: PaginaVoluntariado = {
-  heroSelo: "Voluntariado",
   heroTitulo: "Doar tempo também é",
   heroDestaque: "um ato de cuidado.",
   heroDescricao:
@@ -586,9 +569,7 @@ export const paginaVoluntariado: PaginaVoluntariado = {
     "Diferentes formas de ajudar",
     "Conversa e orientação antes de começar",
   ],
-  heroCartaoRotulo: "Junte-se ao time",
   heroCartaoTexto: "Tempo e carinho também salvam vidas.",
-  formSelo: "Seja voluntário",
   formTitulo: "Preencha e seja voluntário",
   formDescricao:
     "Você não precisa ter experiência prévia. Com cerca de 2 horas por semana já faz muita diferença — conte pra gente como você pode ajudar.",
@@ -617,7 +598,6 @@ export const paginaVoluntariado: PaginaVoluntariado = {
 // são genéricos e nacionais/estaduais — confirme a disponibilidade no
 // município antes de publicar (não há números ou endereços inventados aqui).
 export const paginaDenuncias: PaginaDenuncias = {
-  heroSelo: "Denúncias de maus-tratos",
   heroTitulo: "Denunciar é um ato de cuidado.",
   heroDestaque: "Sua voz pode salvar uma vida.",
   heroDescricao:

@@ -184,18 +184,14 @@ export default function DenunciasPage() {
         />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-terracota/20 bg-branco px-4 py-1.5 text-[11px] font-extrabold tracking-widest text-terracota uppercase shadow-sm">
-              <PawIcon className="h-4 w-4" />
-              {pagina.heroSelo}
-            </p>
             <h1
               id="denuncias-titulo"
-              className="mt-5 text-3xl font-extrabold tracking-tight text-preto sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12]"
+              className="heading-page mt-5"
             >
               {pagina.heroTitulo}{" "}
               <span className="block text-terracota sm:inline">{pagina.heroDestaque}</span>
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-preto/70 sm:text-lg">
+            <p className="body-copy mt-5 max-w-xl sm:text-lg">
               {pagina.heroDescricao}
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -233,11 +229,7 @@ export default function DenunciasPage() {
                 className="aspect-[4/3] w-full rounded-3xl border border-marrom/10 bg-branco object-cover shadow-xl"
               />
               <div className="absolute right-4 -bottom-2 left-4 rounded-2xl border border-marrom/10 bg-branco/95 p-4 shadow-lg backdrop-blur sm:right-auto sm:left-6 sm:max-w-xs">
-                <p className="flex items-center gap-2 text-[11px] font-extrabold tracking-widest text-terracota uppercase">
-                  <PawIcon className="h-4 w-4" />
-                  Proteção animal
-                </p>
-                <p className="mt-1 text-sm font-semibold text-preto">
+                <p className="text-sm font-semibold text-preto">
                   Denunciar com segurança é um gesto de empatia.
                 </p>
               </div>
@@ -276,8 +268,8 @@ export default function DenunciasPage() {
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-terracota/10 text-terracota">
                   <Icone nome={cartao.icone} className="h-6 w-6" />
                 </span>
-                <h3 className="mt-4 text-lg font-extrabold text-preto">{cartao.titulo}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-preto/70">{cartao.descricao}</p>
+                <h3 className="heading-card mt-4">{cartao.titulo}</h3>
+                <p className="body-card mt-2">{cartao.descricao}</p>
               </article>
             ))}
           </div>
@@ -311,8 +303,8 @@ export default function DenunciasPage() {
                     {canal.contato}
                   </span>
                 </div>
-                <h3 className="mt-4 text-base font-extrabold text-preto">{canal.titulo}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-preto/70">{canal.descricao}</p>
+                <h3 className="heading-card mt-4">{canal.titulo}</h3>
+                <p className="body-card mt-2">{canal.descricao}</p>
                 <p className="mt-3 rounded-xl bg-creme p-3 text-xs leading-relaxed text-preto/60">
                   <span className="font-extrabold text-preto/80">Quando usar: </span>
                   {canal.quandoUsar}
@@ -351,8 +343,8 @@ export default function DenunciasPage() {
                 <span className="absolute -top-4 left-5 flex h-9 w-9 items-center justify-center rounded-full bg-terracota text-sm font-extrabold text-white shadow-sm ring-4 ring-branco">
                   {indice + 1}
                 </span>
-                <h3 className="text-base font-extrabold text-preto">{passo.titulo}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-preto/70">{passo.descricao}</p>
+                <h3 className="heading-card">{passo.titulo}</h3>
+                <p className="body-card mt-2">{passo.descricao}</p>
               </li>
             ))}
           </ol>
@@ -407,7 +399,7 @@ export default function DenunciasPage() {
                   <p className="relative text-[11px] font-extrabold tracking-widest text-laranja-claro uppercase">
                     Material gratuito
                   </p>
-                  <h3 className="relative mt-1 text-2xl font-extrabold">{pagina.checklistTitulo}</h3>
+                  <h3 className="heading-card relative mt-1 text-white">{pagina.checklistTitulo}</h3>
                   <p className="relative mt-2 text-sm leading-relaxed text-white/80">
                     {pagina.checklistDescricao}
                   </p>
@@ -469,7 +461,7 @@ export default function DenunciasPage() {
             </p>
             <h2
               id="ajuda-titulo"
-              className="mt-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl"
+              className="heading-section mt-2 text-white"
             >
               {pagina.ajudaTitulo}
             </h2>
@@ -492,7 +484,7 @@ export default function DenunciasPage() {
             <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-white">
               <Icone nome="whatsapp" className="h-7 w-7" />
             </span>
-            <h3 className="mt-4 text-xl font-extrabold text-white">Fale com a equipe de apoio</h3>
+            <h3 className="heading-card mt-4 text-white">Fale com a equipe de apoio</h3>
             <p className="mt-2 text-sm leading-relaxed text-white/75">
               Atendimento por WhatsApp, feito por voluntários da Patinhas Unidas.
             </p>

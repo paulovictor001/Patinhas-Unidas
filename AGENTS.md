@@ -127,6 +127,11 @@ python manage.py check
 - **Rotas:** `src/lib/routes.ts` centraliza os caminhos atuais; novas áreas devem ser adicionadas ali e em `src/App.tsx`.
 - **Env:** `VITE_API_URL` (sem barra final) é a única variável do frontend; em produção use `/api/v1` porque frontend e API ficam na mesma origem.
 
+## Convenção visual do frontend
+
+- A tipografia de títulos e textos usa as classes compartilhadas `heading-page`, `heading-section`, `heading-card`, `body-copy` e `body-card` definidas em `frontend/src/index.css`, com a página de doação como referência visual.
+- Preserve cores inversas em fundos escuros e cores funcionais em avisos e ações. A Home mantém o carrossel de imagens sem um novo título visível.
+
 ## Autenticação e storage
 
 - **JWT:** `djangorestframework-simplejwt` com access de 15 min, refresh de 7 dias, `ROTATE_REFRESH_TOKENS` e `BLACKLIST_AFTER_ROTATION`. O app `rest_framework_simplejwt.token_blacklist` exige migrations.
@@ -144,6 +149,9 @@ python manage.py check
 - **Segredos:** nunca versionar `.env`, `.env.*`, `.venv/`, `venv/`, `node_modules/` ou `__pycache__/`. `SECRET_KEY` vem de `DJANGO_SECRET_KEY`. No Docker, `POSTGRES_*` e `S3_*` vêm do ambiente com defaults de desenvolvimento no `docker-compose.yml`; os exemplos versionados são `.env.example` na raiz, em `backend/` e em `frontend/`.
 - **Escopo:** não antecipe tarefas de outras issues (ex.: não criar modelos nos apps antes do épico 2).
 - **Frontend:** detalhes de componentes, rotas, tokens de tema e conteúdo estão em [`frontend/AGENTS.md`](./frontend/AGENTS.md).
+- **Hero da Home:** o carrossel de imagens tem altura fixa de 700px em todos os tamanhos de tela.
+- **Selos:** páginas e blocos de conteúdo não exibem selos decorativos.
+- **Imagens do conteúdo:** variáveis de imagem usadas em `frontend/src/data/content.ts` precisam ser importadas de `frontend/src/assets`.
 
 ## Checklist ao finalizar uma alteração
 

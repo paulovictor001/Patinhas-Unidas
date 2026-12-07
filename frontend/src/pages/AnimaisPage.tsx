@@ -46,14 +46,12 @@ export default function AnimaisPage() {
     <div>
       <PageHero
         id="animais-titulo"
-        selo={paginaAdocao.heroSelo}
         titulo={paginaAdocao.heroTitulo}
         destaque={paginaAdocao.heroDestaque}
         descricao={paginaAdocao.heroDescricao}
         topicos={paginaAdocao.heroTopicos}
         imagem={paginaAdocao.heroImagem}
         imagemAlt={paginaAdocao.listaTitulo}
-        cartaoRotulo={paginaAdocao.heroCartaoRotulo}
         cartaoTexto={paginaAdocao.heroCartaoTexto}
         acoes={[
           {
@@ -82,8 +80,8 @@ export default function AnimaisPage() {
             aria-label={paginaAdocao.porQueAdotarTitulo}
             className="mx-auto mb-8 max-w-4xl rounded-2xl border border-marrom/10 bg-branco p-6 text-center shadow-sm"
           >
-            <h2 className="text-xl font-extrabold text-preto">{paginaAdocao.porQueAdotarTitulo}</h2>
-            <p className="mt-2 text-sm text-preto/70">{paginaAdocao.porQueAdotarDescricao}</p>
+            <h2 className="heading-section">{paginaAdocao.porQueAdotarTitulo}</h2>
+            <p className="body-copy mt-2">{paginaAdocao.porQueAdotarDescricao}</p>
           </section>
 
           <form

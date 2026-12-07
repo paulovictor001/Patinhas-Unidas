@@ -35,8 +35,8 @@ export default function Trabalhos() {
                 </div>
               )}
               <div className="p-6">
-                <h3 className="mb-2 font-extrabold text-marrom">{trabalho.titulo}</h3>
-                <p className="text-sm text-preto/70">{trabalho.descricao}</p>
+                <h3 className="heading-card mb-2">{trabalho.titulo}</h3>
+                <p className="body-card">{trabalho.descricao}</p>
               </div>
             </article>
           ))}

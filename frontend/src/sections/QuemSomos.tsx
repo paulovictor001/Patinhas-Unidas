@@ -10,11 +10,10 @@ export default function QuemSomos() {
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mb-8 grid items-center gap-6 md:grid-cols-2">
           <div className="text-center md:order-1 md:text-left">
-            <h2 className="text-2xl font-extrabold tracking-tight text-preto sm:text-3xl">
+            <h2 className="heading-section">
               {pagina.quemSomosTitulo}
             </h2>
-            <div aria-hidden="true" className="mx-auto my-4 h-1 w-16 rounded-full bg-laranja md:mx-0" />
-            <p className="mt-3 text-base text-preto/70">{pagina.quemSomosDescricao}</p>
+            <p className="body-copy mt-3">{pagina.quemSomosDescricao}</p>
           </div>
           <img
             src={imagem ? imagem.src : filhote}
@@ -34,8 +33,8 @@ export default function QuemSomos() {
               >
                 ♥
               </span>
-              <h3 className="mb-2 font-extrabold text-preto">{cartao.titulo}</h3>
-              <p className="text-sm text-preto/70">{cartao.descricao}</p>
+              <h3 className="heading-card mb-2">{cartao.titulo}</h3>
+              <p className="body-card">{cartao.descricao}</p>
             </div>
           ))}
         </div>

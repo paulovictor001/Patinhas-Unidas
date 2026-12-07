@@ -30,3 +30,25 @@ body {
   background-color: var(--color-laranja);
   color: var(--color-preto);
 }
+
+@layer components {
+  .heading-page {
+    @apply text-3xl font-extrabold tracking-tight text-preto sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12];
+  }
+
+  .heading-section {
+    @apply text-2xl font-extrabold tracking-tight text-preto sm:text-3xl;
+  }
+
+  .heading-card {
+    @apply text-lg font-extrabold tracking-tight text-preto;
+  }
+
+  .body-copy {
+    @apply text-base leading-relaxed text-preto/70;
+  }
+
+  .body-card {
+    @apply text-sm leading-relaxed text-preto/70;
+  }
+}
