@@ -12,14 +12,12 @@ export interface HeroAcao {
 
 interface PageHeroProps {
   id: string;
-  selo: string;
   titulo: string;
   destaque: string;
   descricao: string;
   topicos: string[];
   imagem?: Imagem;
   imagemAlt: string;
-  cartaoRotulo: string;
   cartaoTexto: string;
   acoes: HeroAcao[];
 }
@@ -82,14 +80,12 @@ function Icone({ nome, className = "h-5 w-5" }: { nome: HeroAcaoIcone | "check";
 
 export default function PageHero({
   id,
-  selo,
   titulo,
   destaque,
   descricao,
   topicos,
   imagem,
   imagemAlt,
-  cartaoRotulo,
   cartaoTexto,
   acoes,
 }: PageHeroProps) {
@@ -101,18 +97,14 @@ export default function PageHero({
       />
       <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-terracota/20 bg-branco px-4 py-1.5 text-[11px] font-extrabold tracking-widest text-terracota uppercase shadow-sm">
-            <PawIcon className="h-4 w-4" />
-            {selo}
-          </p>
           <h1
             id={id}
-            className="mt-5 text-3xl font-extrabold tracking-tight text-preto sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12]"
+            className="heading-page mt-5"
           >
             {titulo}{" "}
             <span className="block text-terracota sm:inline">{destaque}</span>
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-preto/70 sm:text-lg">
+          <p className="body-copy mt-5 max-w-xl sm:text-lg">
             {descricao}
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -149,11 +141,7 @@ export default function PageHero({
               className="aspect-[4/3] w-full rounded-3xl border border-marrom/10 bg-branco object-cover shadow-xl"
             />
             <div className="absolute right-4 -bottom-2 left-4 rounded-2xl border border-marrom/10 bg-branco/95 p-4 shadow-lg backdrop-blur sm:right-auto sm:left-6 sm:max-w-xs">
-              <p className="flex items-center gap-2 text-[11px] font-extrabold tracking-widest text-terracota uppercase">
-                <PawIcon className="h-4 w-4" />
-                {cartaoRotulo}
-              </p>
-              <p className="mt-1 text-sm font-semibold text-preto">{cartaoTexto}</p>
+              <p className="text-sm font-semibold text-preto">{cartaoTexto}</p>
             </div>
           </div>
         )}

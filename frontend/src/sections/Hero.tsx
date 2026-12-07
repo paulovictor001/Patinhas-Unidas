@@ -29,7 +29,7 @@ export default function Hero() {
       id="inicio"
       aria-roledescription="carrossel"
       aria-label="Fotos da Patinhas Unidas"
-      className="relative h-[60vh] max-h-[640px] min-h-[420px] w-full scroll-mt-20 overflow-hidden bg-creme"
+      className="relative h-[700px] w-full scroll-mt-20 overflow-hidden bg-creme"
     >
       {slides.map((slide, i) => {
         const visivel = i === ativo;
@@ -39,7 +39,7 @@ export default function Hero() {
             src={slide.src}
             alt={slide.alt ?? "Foto do carrossel Patinhas Unidas"}
             aria-hidden={!visivel}
-            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ${
+            className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-700 ${
               visivel ? "opacity-100" : "opacity-0"
             }`}
           />

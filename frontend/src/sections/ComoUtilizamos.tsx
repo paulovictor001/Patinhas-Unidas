@@ -20,7 +20,7 @@ export default function ComoUtilizamos() {
     <section id="transparencia" className="scroll-mt-20 bg-branco">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
         <div className="mx-auto mb-10 max-w-2xl text-center">
-          <h2 className="text-2xl font-extrabold uppercase tracking-tight text-preto sm:text-3xl">
+          <h2 className="heading-section">
             {ultimaPalavra ? (
               <>
                 {inicioTitulo}{" "}
@@ -31,7 +31,7 @@ export default function ComoUtilizamos() {
             )}
           </h2>
           <div aria-hidden="true" className="mx-auto my-4 h-1 w-16 rounded-full bg-laranja" />
-          <p className="mt-3 text-base text-preto/70">{pagina.transparenciaDescricao}</p>
+          <p className="body-copy mt-3">{pagina.transparenciaDescricao}</p>
         </div>
 
         <div className="grid items-center gap-10 md:grid-cols-2">
@@ -62,8 +62,8 @@ export default function ComoUtilizamos() {
                     </span>
                   )}
                   <div>
-                    <h3 className="font-extrabold text-preto">{item.titulo}</h3>
-                    <p className="mt-1 text-sm leading-relaxed text-preto/70">{item.descricao}</p>
+                    <h3 className="heading-card">{item.titulo}</h3>
+                    <p className="body-card mt-1">{item.descricao}</p>
                   </div>
                 </li>
               ))}

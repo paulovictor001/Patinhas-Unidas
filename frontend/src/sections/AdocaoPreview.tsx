@@ -24,7 +24,7 @@ export default function AdocaoPreview() {
         <div className="mt-8 text-center">
           <Link
             to="/animais"
-            className="inline-block rounded-full bg-laranja px-6 py-3 text-sm font-bold text-preto shadow hover:brightness-95"
+            className="inline-block rounded-full bg-terracota px-6 py-3 text-sm font-bold text-white shadow hover:brightness-95"
           >
             Ver todos os animais para adoção
           </Link>

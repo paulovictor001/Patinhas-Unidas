@@ -33,8 +33,8 @@ export default function Objetivos() {
                   {objetivo.icone ?? iconesPadrao[i % iconesPadrao.length]}
                 </span>
               )}
-              <h3 className="mt-5 text-lg font-extrabold text-preto">{objetivo.titulo}</h3>
-              <p className="mt-2 max-w-xs text-sm leading-relaxed text-preto/70">
+              <h3 className="heading-card mt-5">{objetivo.titulo}</h3>
+              <p className="body-card mt-2 max-w-xs">
                 {objetivo.descricao}
               </p>
             </li>

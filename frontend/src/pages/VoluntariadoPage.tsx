@@ -62,14 +62,12 @@ export default function VoluntariadoPage() {
     <div className="bg-creme">
       <PageHero
         id="voluntariado-titulo"
-        selo={texto.heroSelo}
         titulo={texto.heroTitulo}
         destaque={texto.heroDestaque}
         descricao={texto.heroDescricao}
         topicos={texto.heroTopicos}
         imagem={texto.heroImagem}
         imagemAlt="Voluntários com animais resgatados"
-        cartaoRotulo={texto.heroCartaoRotulo}
         cartaoTexto={texto.heroCartaoTexto}
         acoes={[
           {
@@ -93,17 +91,13 @@ export default function VoluntariadoPage() {
       >
         <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
           <header className="mx-auto mb-10 max-w-2xl text-center">
-            <p className="inline-flex items-center gap-2 rounded-full border border-terracota/20 bg-creme px-4 py-1.5 text-[11px] font-extrabold tracking-widest text-terracota uppercase shadow-sm">
-              <PawIcon className="h-4 w-4" />
-              {texto.formSelo}
-            </p>
             <h2
               id="voluntariado-form-titulo"
-              className="mt-4 text-2xl font-extrabold tracking-tight text-preto sm:text-3xl"
+              className="heading-section"
             >
               {texto.formTitulo}
             </h2>
-            <p className="mt-3 text-base leading-relaxed text-preto/70">
+            <p className="body-copy mt-3">
               {texto.formDescricao}
             </p>
           </header>
@@ -114,7 +108,7 @@ export default function VoluntariadoPage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-terracota text-white shadow-sm">
                   <PawIcon className="h-5.5 w-5.5" />
                 </span>
-                <h3 className="mt-4 text-lg font-extrabold text-preto">
+                <h3 className="heading-card mt-4">
                   {texto.formAjudaTitulo}
                 </h3>
                 <ul className="mt-4 grid gap-3">
@@ -133,7 +127,7 @@ export default function VoluntariadoPage() {
               </article>
 
               <article className="rounded-3xl border border-laranja/40 bg-laranja-claro p-6 sm:p-7">
-                <h3 className="text-lg font-extrabold text-preto">
+                <h3 className="heading-card">
                   {texto.formForneceTitulo}
                 </h3>
                 <ul className="mt-4 grid gap-2.5">
@@ -153,7 +147,7 @@ export default function VoluntariadoPage() {
             <div className="overflow-hidden rounded-3xl border border-marrom/10 bg-branco shadow-lg">
               <div className="space-y-6 p-6 sm:p-8">
                 <div>
-                  <h3 className="text-xl font-extrabold tracking-tight text-preto">
+                  <h3 className="heading-card">
                     {texto.formCartaoTitulo}
                   </h3>
                   <p className="mt-2 rounded-2xl bg-creme p-4 text-sm leading-relaxed text-preto/70">

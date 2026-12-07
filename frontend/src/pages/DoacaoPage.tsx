@@ -92,14 +92,12 @@ export default function DoacaoPage() {
     <div className="bg-creme">
       <PageHero
         id="doacao-titulo"
-        selo={paginaDoacao.heroSelo}
         titulo={paginaDoacao.heroTitulo}
         destaque={paginaDoacao.heroDestaque}
         descricao={paginaDoacao.heroDescricao}
         topicos={paginaDoacao.heroTopicos}
         imagem={paginaDoacao.heroImagem}
         imagemAlt="Filhote resgatado pela Patinhas Unidas"
-        cartaoRotulo={paginaDoacao.heroCartaoRotulo}
         cartaoTexto={paginaDoacao.heroCartaoTexto}
         acoes={[
           {
@@ -132,8 +130,8 @@ export default function DoacaoPage() {
                 <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-laranja-claro text-terracota">
                   {iconesAjuda[cartao.icone] ?? <PawIcon className="h-6 w-6" />}
                 </span>
-                <h3 className="mt-4 text-lg font-extrabold text-preto">{cartao.titulo}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-preto/70">
+                <h3 className="heading-card mt-4">{cartao.titulo}</h3>
+                <p className="body-card mt-2">
                   {cartao.descricao}
                 </p>
               </li>
@@ -168,18 +166,13 @@ export default function DoacaoPage() {
           <div className="mx-auto max-w-5xl overflow-hidden rounded-3xl border border-marrom/10 bg-branco shadow-lg">
             <div className="grid lg:grid-cols-[1.15fr_0.85fr]">
               <div className="p-6 sm:p-8 lg:p-10">
-                <span className="inline-flex items-center gap-2 rounded-full border border-terracota/20 bg-creme px-4 py-1.5 text-[11px] font-extrabold tracking-widest text-terracota uppercase shadow-sm">
-                  <PawIcon className="h-4 w-4" />
-                  Doação via Pix
-                </span>
-
                 <h3
                   id="doacao-dinheiro-titulo"
-                  className="mt-4 text-2xl font-extrabold tracking-tight text-preto"
+                  className="heading-card"
                 >
                   {paginaDoacao.pixTitulo}
                 </h3>
-                <p className="mt-2 text-base leading-relaxed text-preto/70">
+                <p className="body-copy mt-2">
                   {paginaDoacao.pixDescricao}
                 </p>
 
@@ -306,8 +299,8 @@ export default function DoacaoPage() {
                     {item.icone ?? ["♥", "●", "✚"][i % 3]}
                   </span>
                 )}
-                <h3 className="mt-5 text-lg font-extrabold text-preto">{item.titulo}</h3>
-                <p className="mt-2 max-w-xs text-sm leading-relaxed text-preto/70">
+                <h3 className="heading-card mt-5">{item.titulo}</h3>
+                <p className="body-card mt-2 max-w-xs">
                   {item.descricao}
                 </p>
               </li>

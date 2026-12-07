@@ -61,7 +61,7 @@ export default function AnimalDetalhe({ animal }: { animal: Animal }) {
           <div className="space-y-6 p-6 sm:p-8">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h1 className="text-3xl font-extrabold tracking-tight text-preto">
+                <h1 className="heading-page">
                   {animal.nome}
                 </h1>
                 <p className="mt-1 text-sm capitalize text-preto/60">
