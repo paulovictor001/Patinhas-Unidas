@@ -1,4 +1,7 @@
 import { useMemo, useState } from "react";
+import abrigoIcone from "../assets/abrigo-de-animais.png";
+import clinicaIcone from "../assets/clinica-de-cuidado-de-animais-domesticos.png";
+import cuidadoIcone from "../assets/cuidado-animal.png";
 import fundo from "../assets/fundo-da-pagina.jfif";
 import AnimalCard from "../components/AnimalCard";
 import PageHero from "../components/PageHero";
@@ -16,6 +19,14 @@ const selectClass =
 
 export default function AnimaisPage() {
   const { animais, paginaAdocao, contato } = useSiteContent();
+  const [imagemHeroAdocao] = useState(() => {
+    const fotosDisponiveis = animais.filter((animal) => animal.foto);
+    const animalSorteado = fotosDisponiveis[Math.floor(Math.random() * fotosDisponiveis.length)];
+
+    return animalSorteado?.foto
+      ? { ...animalSorteado.foto, alt: `Foto de ${animalSorteado.nome}` }
+      : paginaAdocao.heroImagem;
+  });
   const [especie, setEspecie] = useState<EspecieFiltro>("todos");
   const [sexo, setSexo] = useState<SexoFiltro>("todos");
   const [unidade, setUnidade] = useState<UnidadeFiltro>("todas");
@@ -50,7 +61,7 @@ export default function AnimaisPage() {
         destaque={paginaAdocao.heroDestaque}
         descricao={paginaAdocao.heroDescricao}
         topicos={paginaAdocao.heroTopicos}
-        imagem={paginaAdocao.heroImagem}
+        imagem={imagemHeroAdocao}
         imagemAlt={paginaAdocao.listaTitulo}
         cartaoTexto={paginaAdocao.heroCartaoTexto}
         acoes={[
@@ -68,25 +79,64 @@ export default function AnimaisPage() {
         ]}
       />
 
-      <div id="animais-lista" className="relative scroll-mt-24 bg-branco pt-4 sm:pt-6">
+      <div className="relative bg-branco">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-cover bg-center bg-no-repeat bg-fixed"
           style={{ backgroundImage: `url(${fundo})` }}
         />
 
-        <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6">
-          <section
-            aria-label={paginaAdocao.porQueAdotarTitulo}
-            className="mx-auto mb-8 max-w-4xl rounded-2xl border border-marrom/10 bg-branco p-6 text-center shadow-sm"
-          >
-            <h2 className="heading-section">{paginaAdocao.porQueAdotarTitulo}</h2>
-            <p className="body-copy mt-2">{paginaAdocao.porQueAdotarDescricao}</p>
-          </section>
+        <section
+          aria-labelledby="por-que-adotar-titulo"
+          className="relative w-full bg-marrom py-10 sm:py-14"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-14">
+              <div>
+                <h2 id="por-que-adotar-titulo" className="heading-section text-white">
+                  {paginaAdocao.porQueAdotarTitulo}
+                </h2>
+                <p className="body-copy mt-3 max-w-xl text-creme/90">{paginaAdocao.porQueAdotarDescricao}</p>
+                <a
+                  href="#animais-lista"
+                  className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-terracota px-6 py-3 text-sm font-bold text-branco transition hover:bg-terracota/85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-creme focus-visible:ring-offset-2 focus-visible:ring-offset-marrom"
+                >
+                  Conheça os animais disponíveis
+                </a>
+              </div>
+              <ul className="divide-y divide-creme/25">
+                {[
+                  {
+                    texto: "Um novo começo para o animal que encontra um lar.",
+                    imagem: abrigoIcone,
+                    alt: "Abrigo representando um novo lar",
+                  },
+                  {
+                    texto: "Mais espaço para que outro resgate receba cuidado.",
+                    imagem: clinicaIcone,
+                    alt: "Mãos oferecendo cuidado a um animal",
+                  },
+                  {
+                    texto: "Uma relação construída com responsabilidade e carinho.",
+                    imagem: cuidadoIcone,
+                    alt: "Coração com animais representando carinho",
+                  },
+                ].map((motivo) => (
+                  <li key={motivo.texto} className="flex items-center gap-4 py-4 text-base font-semibold leading-relaxed text-creme first:pt-0 last:pb-0 sm:text-lg">
+                    <img src={motivo.imagem} alt={motivo.alt} className="h-12 w-12 shrink-0 object-contain sm:h-14 sm:w-14" />
+                    <span>{motivo.texto}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
 
+        <div className="relative mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
           <form
+            id="animais-lista"
             aria-label="Filtros de animais"
-            className="mx-auto mb-6 max-w-4xl rounded-2xl border border-marrom/10 bg-branco/95 p-4 shadow-md backdrop-blur sm:p-5"
+            className="mx-auto mb-6 max-w-4xl scroll-mt-24 rounded-2xl border border-marrom/10 bg-branco/95 p-4 shadow-md backdrop-blur sm:p-5"
             onSubmit={(e) => e.preventDefault()}
           >
             <div className="mb-4 flex items-center justify-between gap-3">

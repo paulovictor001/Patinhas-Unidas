@@ -18,6 +18,40 @@ html {
   scroll-behavior: smooth;
 }
 
+:focus-visible {
+  outline: 3px solid var(--color-laranja);
+  outline-offset: 3px;
+}
+
+.home-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  visibility: hidden;
+  transition:
+    opacity 420ms ease-out 0.1s,
+    transform 420ms ease-out 0.1s,
+    visibility 0s linear 1.42s;
+}
+
+.home-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+  visibility: visible;
+  transition-delay: 0.4s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .home-reveal,
+  .home-reveal-visible {
+    opacity: 1;
+    transform: none;
+    visibility: visible;
+    transition: none;
+  }
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
 body {
   margin: 0;
   font-family: var(--font-sans);
@@ -37,11 +71,13 @@ body {
   }
 
   .heading-section {
-    @apply text-2xl font-extrabold tracking-tight text-preto sm:text-3xl;
+    @apply font-extrabold tracking-tight text-marrom;
+    font-size: clamp(2rem, 5vw, 2.8125rem);
+    line-height: 1.1;
   }
 
   .heading-card {
-    @apply text-lg font-extrabold tracking-tight text-preto;
+    @apply text-lg font-extrabold tracking-tight text-marrom;
   }
 
   .body-copy {

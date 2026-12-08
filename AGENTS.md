@@ -49,6 +49,11 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 │   ├── .dockerignore
 │   ├── .env.example            # VITE_API_URL
 │   └── AGENTS.md               # instruções específicas do frontend
+├── .agents/
+│   └── skills/
+│       └── frontend-design/    # skill local para design de interfaces
+│           ├── SKILL.md
+│           └── LICENSE.txt
 ├── docs/
 ├── docker-compose.yml          # db, backend, frontend e storage (S3)
 ├── .env.example                # variáveis lidas pelo Docker Compose
@@ -129,8 +134,17 @@ python manage.py check
 
 ## Convenção visual do frontend
 
-- A tipografia de títulos e textos usa as classes compartilhadas `heading-page`, `heading-section`, `heading-card`, `body-copy` e `body-card` definidas em `frontend/src/index.css`, com a página de doação como referência visual.
+- A skill local [`frontend-design`](./.agents/skills/frontend-design/SKILL.md) orienta a criação de interfaces novas e redesenhos relevantes. Antes da implementação, defina uma direção visual breve e específica para o conteúdo; depois critique-a em relação ao briefing.
+- Ao aplicar a skill neste projeto, preserve a identidade e as regras já documentadas em `frontend/AGENTS.md` e `frontend/src/index.css` (tokens, tipografia compartilhada, cores funcionais, carrossel da Home sem título visível e ausência de selos decorativos). A skill complementa essas regras e não autoriza criar um sistema visual paralelo.
+- Considere responsividade, foco visível, contraste e preferência por movimento reduzido durante a implementação. Use referências visuais ASCII simples quando ajudarem a comparar alternativas de layout.
+- A tipografia de títulos e textos usa as classes compartilhadas `heading-page`, `heading-section`, `heading-card`, `body-copy` e `body-card` definidas em `frontend/src/index.css`, com a página de doação como referência visual. `heading-section` usa marrom e tamanho fluido de 32 px a 45 px; `heading-card` também usa marrom. Nas seções, use marrom nos detalhes e terracota nos acentos e ações.
 - Preserve cores inversas em fundos escuros e cores funcionais em avisos e ações. A Home mantém o carrossel de imagens sem um novo título visível.
+- O cabeçalho apresenta somente a imagem da logo em `75 × 75 px`, sem texto ao lado nem moldura circular; mantenha `object-contain` e destaque visual em desktop e no menu móvel.
+- A Home segue a sequência: carrossel (700 px), seção de três chamadas com GIFs para adoção, doação e voluntariado, Quem somos, Como atuamos, Objetivos, Adoção em destaque, uso das doações e Contato, antes do rodapé global. Preserve conteúdo e destinos dos links; use composições editoriais com imagens em destaque, textos alinhados à esquerda quando apropriado e uma única entrada visual discreta para a página.
+- Na Home, use fundos `marrom` ou `terracota` apenas em algumas seções e mantenha `branco` ou `creme` nas demais para equilibrar a página. Use cartões claros com texto escuro e cores inversas em títulos e descrições sobre fundos escuros.
+- `AnimalSymbolsBackground` adiciona pegadas pequenas, variadas e espaçadas ao fundo de algumas seções; o SVG é decorativo e invisível para tecnologias assistivas.
+- Os itens exibidos em “Como atuamos” vêm da lista `trabalhos` em `frontend/src/data/content.ts`; ajuste a lista nessa fonte sem duplicar conteúdo no componente.
+- Na Home, `RevealOnScroll` revela uma vez cada seção Quem somos, Como atuamos, Objetivos, Adoção, Uso das doações e Contato com opacidade e deslocamento discreto via `IntersectionObserver`, após espera de 1 s; carrossel e rodapé não recebem essa animação. O conteúdo permanece visível com `prefers-reduced-motion` ou sem suporte à API. Mantenha foco visível e não adicione movimento contínuo, dependências, cores ou selos decorativos.
 
 ## Autenticação e storage
 
@@ -152,6 +166,11 @@ python manage.py check
 - **Hero da Home:** o carrossel de imagens tem altura fixa de 700px em todos os tamanhos de tela.
 - **Selos:** páginas e blocos de conteúdo não exibem selos decorativos.
 - **Imagens do conteúdo:** variáveis de imagem usadas em `frontend/src/data/content.ts` precisam ser importadas de `frontend/src/assets`.
+- Os cards de “Objetivos” usam três ícones locais, configurados no campo `imagemIcone` da lista `objetivos` em `frontend/src/data/content.ts`.
+- Os cinco itens de “Como atuamos” usam imagens locais importadas em `frontend/src/data/content.ts`; reutilize esses arquivos ou importe novos de `frontend/src/assets` ao editar a lista.
+- A Home apresenta três cards de cães fictícios no destaque de adoção; as fotos e os dados desses animais vêm da lista `animais` em `frontend/src/data/content.ts`.
+- A página `/animais` usa no hero uma foto aleatória de um animal com foto disponível, escolhida ao abrir a página; se nenhuma foto estiver disponível, usa `paginaAdocao.heroImagem`. A seção “Por que adotar?” aparece em uma faixa marrom de largura total, como a seção Quem somos da Home, com texto e chamada à esquerda e três impactos ilustrados à direita (em coluna no mobile). Usa os ícones locais de abrigo, clínica de cuidado e cuidado animal. A chamada “Conheça os animais disponíveis” e o botão do hero usam `#animais-lista`, posicionado nos filtros; busca, filtros e cards mantêm seu comportamento.
+- A seção de uso das doações na Home é alimentada por `comoUtilizamos`, mantém quatro categorias agrupando itens semelhantes e exibe todas sem controle “Ver mais”. Na segunda seção de `/doacao`, “Como sua doação ajuda”, os quatro cartões usam os ícones locais de ração, cuidado animal, coração com animais e abrigo, sem moldura ou fundo quadrado.
 
 ## Checklist ao finalizar uma alteração
 

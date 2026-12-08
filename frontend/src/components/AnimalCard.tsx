@@ -13,7 +13,7 @@ export default function AnimalCard({ animal }: { animal: Animal }) {
         <img
           src={animal.foto.src}
           alt={animal.foto.alt ?? `Foto de ${animal.nome}`}
-          className="h-64 w-full object-cover"
+          className="h-74 w-full object-cover object-top"
           loading="lazy"
         />
       ) : (
