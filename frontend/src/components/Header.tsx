@@ -66,18 +66,12 @@ export default function Header() {
       >
         <div className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           {/* Esquerda: logo */}
-          <Link to="/" className="flex shrink-0 items-center gap-2" aria-label="Patinhas Unidas — início">
+          <Link to="/" className="flex shrink-0 items-center" aria-label="Patinhas Unidas — início">
             <img
               src={logo}
-              alt="Patinhas Unidas PP — cachorro e gato"
-              className="h-11 w-11 rounded-full bg-white object-cover ring-1 ring-marrom/15"
+              alt="Logo Patinhas Unidas"
+              className="h-[75px] w-[75px] object-contain"
             />
-            <span className="leading-tight">
-              <span className="block text-base font-extrabold tracking-tight text-preto">
-                Patinhas <span className="text-terracota">Unidas</span>
-              </span>
-              <span className="block text-[11px] font-medium text-preto/50">Resgate e adoção responsável</span>
-            </span>
           </Link>
 
           {/* Centro: menu principal estilo Anity */}
@@ -192,11 +186,8 @@ export default function Header() {
           }`}
         >
           <div className="flex items-center justify-between border-b border-marrom/10 px-5 py-4">
-            <Link to="/" onClick={() => setDrawerAberto(false)} className="flex items-center gap-2">
-              <img src={logo} alt="Patinhas Unidas PP" className="h-10 w-10 rounded-full object-cover ring-1 ring-marrom/15" />
-              <span className="text-sm font-extrabold text-preto">
-                Patinhas <span className="text-terracota">Unidas</span>
-              </span>
+            <Link to="/" onClick={() => setDrawerAberto(false)} className="flex items-center" aria-label="Patinhas Unidas — início">
+              <img src={logo} alt="Logo Patinhas Unidas" className="h-[75px] w-[75px] object-contain" />
             </Link>
             <button
               type="button"

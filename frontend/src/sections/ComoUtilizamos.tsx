@@ -1,20 +1,15 @@
-import { useState } from "react";
-import filhote from "../assets/filhote.jpg";
+import img from "../assets/pet1.jpeg";
 import { useSiteContent } from "../lib/useSiteContent";
 
 const iconesPadrao = ["♥", "●", "✚"];
 
 export default function ComoUtilizamos() {
   const { comoUtilizamos, pagina } = useSiteContent();
-  const [expandido, setExpandido] = useState(false);
   const imagem = pagina.transparenciaImagem;
 
   const palavras = pagina.transparenciaTitulo.trim().split(/\s+/);
   const ultimaPalavra = palavras.length > 1 ? palavras.pop() : undefined;
   const inicioTitulo = palavras.join(" ");
-
-  const visiveis = expandido ? comoUtilizamos : comoUtilizamos.slice(0, 3);
-  const temMais = comoUtilizamos.length > 3;
 
   return (
     <section id="transparencia" className="scroll-mt-20 bg-branco">
@@ -30,33 +25,33 @@ export default function ComoUtilizamos() {
               pagina.transparenciaTitulo
             )}
           </h2>
-          <div aria-hidden="true" className="mx-auto my-4 h-1 w-16 rounded-full bg-laranja" />
+          <div aria-hidden="true" className="mx-auto my-4 h-1 w-16 rounded-full bg-terracota" />
           <p className="body-copy mt-3">{pagina.transparenciaDescricao}</p>
         </div>
 
         <div className="grid items-center gap-10 md:grid-cols-2">
           <img
-            src={imagem ? imagem.src : filhote}
+            src={imagem ? imagem.src : img}
             alt={imagem?.alt ?? "Animais cuidados pela Patinhas Unidas"}
-            className="aspect-[4/3] h-auto w-full rounded-2xl border border-marrom/10 bg-creme object-cover shadow-sm"
+            className="aspect-[4/3] h-auto w-full bg-creme object-cover shadow-sm"
             loading="lazy"
           />
 
-          <div>
+          <div className="border-l-2 border-marrom pl-5 sm:pl-8">
             <ul className="space-y-6">
-              {visiveis.map((item, i) => (
+              {comoUtilizamos.map((item, i) => (
                 <li key={item.titulo} className="flex gap-4">
                   {item.imagemIcone ? (
                     <img
                       src={item.imagemIcone.src}
                       alt={item.imagemIcone.alt ?? `Ícone de ${item.titulo}`}
-                      className="h-14 w-14 shrink-0 rounded-full border border-terracota/30 bg-branco object-cover shadow-sm"
+                      className="h-14 w-14 shrink-0 rounded-full border border-marrom/15 bg-creme object-cover shadow-sm"
                       loading="lazy"
                     />
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-terracota/30 bg-branco text-xl font-extrabold text-terracota shadow-sm"
+                      className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-marrom/15 bg-creme text-xl font-extrabold text-terracota shadow-sm"
                     >
                       {item.icone ?? iconesPadrao[i % iconesPadrao.length]}
                     </span>
@@ -69,16 +64,6 @@ export default function ComoUtilizamos() {
               ))}
             </ul>
 
-            {temMais && (
-              <button
-                type="button"
-                onClick={() => setExpandido((v) => !v)}
-                aria-expanded={expandido}
-                className="mt-6 inline-block rounded-full border border-terracota/30 px-5 py-2.5 text-sm font-bold text-terracota shadow-sm transition hover:bg-terracota hover:text-white"
-              >
-                {expandido ? "Ver menos" : `Ver mais (${comoUtilizamos.length - 3})`}
-              </button>
-            )}
           </div>
         </div>
       </div>

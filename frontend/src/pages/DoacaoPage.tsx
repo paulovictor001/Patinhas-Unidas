@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import PageHero from "../components/PageHero";
 import SectionHeading from "../components/SectionHeading";
 import { useSiteContent } from "../lib/useSiteContent";
@@ -15,57 +15,6 @@ function PawIcon({ className = "h-5 w-5" }: { className?: string }) {
     </svg>
   );
 }
-
-const iconesAjuda: Record<string, ReactNode> = {
-  alimentacao: (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-6 w-6"
-    >
-      <path d="M4 11h16a8 8 0 0 1-16 0Z" />
-      <path d="M2.5 20h19" />
-      <path d="M8 7c0-1.4 1-1.9 1-3M12 7c0-1.4 1-1.9 1-3M16 7c0-1.4 1-1.9 1-3" />
-    </svg>
-  ),
-  saude: (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-6 w-6"
-    >
-      <circle cx="12" cy="12" r="9" />
-      <path d="M12 8v8M8 12h8" />
-    </svg>
-  ),
-  castracao: <PawIcon className="h-6 w-6" />,
-  lar: (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.8}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="h-6 w-6"
-    >
-      <path d="m3 10 9-7 9 7" />
-      <path d="M5 9.5V21h14V9.5" />
-      <path d="M9.5 21v-6h5v6" />
-    </svg>
-  ),
-};
 
 export default function DoacaoPage() {
   const [copiado, setCopiado] = useState(false);
@@ -127,9 +76,11 @@ export default function DoacaoPage() {
                 key={cartao.titulo}
                 className="rounded-3xl border border-marrom/10 bg-creme p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
               >
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-laranja-claro text-terracota">
-                  {iconesAjuda[cartao.icone] ?? <PawIcon className="h-6 w-6" />}
-                </span>
+                <img
+                  src={cartao.imagem.src}
+                  alt={cartao.imagem.alt ?? `Ícone de ${cartao.titulo}`}
+                  className="h-12 w-12 object-contain"
+                />
                 <h3 className="heading-card mt-4">{cartao.titulo}</h3>
                 <p className="body-card mt-2">
                   {cartao.descricao}

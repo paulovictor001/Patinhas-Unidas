@@ -5,7 +5,19 @@
 // Contato/WhatsApp/Pix seguem placeholders — validar os reais com a ONG.
 
 import img_hero from "../assets/Cada patinha merece um lar.jpg";
+import abrigoIcone from "../assets/abrigo-de-animais.png";
+import animalIcone from "../assets/animal.png";
+import cachorroIcone from "../assets/cachorro.png";
+import casaAnimaisIcone from "../assets/casa-de-animais.png";
+import cuidadoAnimalIcone from "../assets/cuidado-animal.png";
+import comidaIcone from "../assets/comida.png";
 import filhote from "../assets/filhote.jpg";
+import filhoteViraLata from "../assets/filhote-de-vira-lata.avif";
+import imagemPet1 from "../assets/pet1.jpeg";
+import imagemTrabalho2 from "../assets/img-ficticia-2.jfif";
+import imagemTrabalho3 from "../assets/img-ficticia-3.jpg";
+import viraLata2 from "../assets/viralata2.jfif";
+import viraLata3 from "../assets/viralata3.jfif";
 
 /** Imagem local: `src` é o valor importado de `src/assets` (ou uma URL). */
 export interface Imagem {
@@ -46,8 +58,7 @@ export interface MenuLink extends NavItem {
 export interface Objetivo {
   titulo: string;
   descricao: string;
-  icone?: string;
-  imagemIcone?: Imagem;
+  imagemIcone: Imagem;
 }
 
 export interface Trabalho {
@@ -125,7 +136,7 @@ export interface PaginaDoacao {
   heroCartaoTexto: string;
   ajudaTitulo: string;
   ajudaDescricao: string;
-  ajudaCartoes: { titulo: string; descricao: string; icone: string }[];
+  ajudaCartoes: { titulo: string; descricao: string; imagem: Imagem }[];
   ajudaDestaque: string;
   ajudaBotao: string;
   formasDinheiroTitulo: string;
@@ -277,47 +288,71 @@ export const objetivos: Objetivo[] = [
   {
     titulo: "Proteção dos animais",
     descricao: "Resgate e defesa de cães e gatos em situação de risco.",
-    icone: "♥",
+    imagemIcone: {
+      src: cuidadoAnimalIcone,
+      alt: "Coração com animais representando a proteção animal",
+    },
   },
   {
     titulo: "Atendimento a quem precisa",
     descricao: "Cuidado e assistência a animais em situação de necessidade.",
-    icone: "●",
+    imagemIcone: {
+      src: cachorroIcone,
+      alt: "Silhueta de cachorro com um coração",
+    },
   },
   {
     titulo: "Adoção responsável",
     descricao: "Encaminhamento para lares avaliados, com Termo de Adoção Responsável.",
-    icone: "✚",
+    imagemIcone: {
+      src: casaAnimaisIcone,
+      alt: "Casa com um osso representando um lar para animais",
+    },
   },
 ];
 
 export const trabalhos: Trabalho[] = [
   {
-    titulo: "Resgate de animais",
-    descricao:
-      "Deslocamento até o local para prestar assistência básica ao animal em risco.",
-  },
-  {
     titulo: "Pedidos de ajuda",
     descricao:
       "Recebimento e triagem de pedidos da comunidade com foto, endereço e contato.",
+    imagem: {
+      src: imagemTrabalho3,
+      alt: "Protetora cercada por cães durante os cuidados",
+    },
   },
   {
     titulo: "Denúncias",
     descricao:
       "Verificação de denúncias sobre condições dos animais, com visita ao local.",
+    imagem: {
+      src: imagemPet1,
+      alt: "Mão acolhendo a pata de um cão",
+    },
   },
   {
     titulo: "Cuidados diários",
     descricao: "Alimentação, banho, higiene e acompanhamento da saúde.",
+    imagem: {
+      src: imagemTrabalho2,
+      alt: "Cão recebendo atenção de uma pessoa",
+    },
   },
   {
     titulo: "Encaminhamento para adoção",
     descricao: "Análise do interessado e assinatura do Termo de Adoção Responsável.",
+    imagem: {
+      src: imagemTrabalho3,
+      alt: "Cães acompanhados por uma protetora",
+    },
   },
   {
     titulo: "Busca por recursos",
     descricao: "Campanhas de doação para custear ração, remédios e castrações.",
+    imagem: {
+      src: imagemPet1,
+      alt: "Pessoa segurando com carinho a pata de um cão",
+    },
   },
 ];
 
@@ -340,6 +375,7 @@ export const animais: Animal[] = [
     saude: "Vacinada",
     castrado: true,
     vermifugado: true,
+    foto: { src: viraLata3, alt: "Cão branco sem raça definida em um jardim" },
     descricaoCurta:
       "Resgatada filhote, adora passear e se dá bem com crianças. (dado fictício)",
   },
@@ -359,8 +395,32 @@ export const animais: Animal[] = [
     saude: "Vacinado",
     castrado: false,
     vermifugado: true,
+    foto: { src: viraLata2, alt: "Cão sem raça definida ao lado de uma pessoa" },
     descricaoCurta:
       "Precisa de espaço e rotina de passeios. Ideal para família ativa. (dado fictício)",
+  },
+  {
+    id: "luna",
+    codigo: "100005",
+    nome: "Luna",
+    tipo: "cachorro",
+    idade: "6 meses",
+    idadeValor: 6,
+    idadeUnidade: "meses",
+    raca: "SRD",
+    dataRegistro: "2025-05-12",
+    sexo: "fêmea",
+    personalidade: "Brincalhona e carinhosa",
+    condicaoFisica: "Filhote, saudável",
+    saude: "Em acompanhamento veterinário",
+    castrado: false,
+    vermifugado: true,
+    foto: {
+      src: filhoteViraLata,
+      alt: "Filhote de cão sem raça definida",
+    },
+    descricaoCurta:
+      "Filhote curiosa que procura uma família para crescer com carinho. (dado fictício)",
   },
   {
     id: "mia",
@@ -404,12 +464,21 @@ export const animais: Animal[] = [
 
 export const comoUtilizamos: UsoDoacao[] = [
   { titulo: "Alimentação", descricao: "Ração e alimentação diária dos animais.", icone: "♥" },
-  { titulo: "Medicamentos", descricao: "Tratamentos, vacinas e emergências.", icone: "●" },
-  { titulo: "Castração", descricao: "Cirurgias para controle populacional e saúde.", icone: "✚" },
-  { titulo: "Vermifugação", descricao: "Protocolos preventivos regulares.", icone: "♥" },
-  { titulo: "Saúde", descricao: "Consultas veterinárias e exames.", icone: "●" },
-  { titulo: "Coleiras e acessórios", descricao: "Coleiras, guias e itens de manejo.", icone: "✚" },
-  { titulo: "Higiene e limpeza", descricao: "Banhos, areia, produtos de limpeza.", icone: "♥" },
+  {
+    titulo: "Saúde veterinária",
+    descricao: "Consultas, exames, medicamentos, vacinas e atendimento em emergências.",
+    icone: "●",
+  },
+  {
+    titulo: "Prevenção e castração",
+    descricao: "Cirurgias para controle populacional e saúde, além de protocolos de vermifugação.",
+    icone: "✚",
+  },
+  {
+    titulo: "Higiene e itens de manejo",
+    descricao: "Banhos, areia, produtos de limpeza, coleiras, guias e outros itens de manejo.",
+    icone: "✚",
+  },
 ];
 
 export const passosDoacao: string[] = [
@@ -425,7 +494,7 @@ export const paginaInicial: PaginaInicial = {
   ],
   quemSomosTitulo: "Um pequeno grupo com um grande propósito",
   quemSomosDescricao:
-    "A Patinhas Unidas é formada por protetores que resgatam, cuidam e encaminham animais para adoção responsável.",
+    "A Patinhas Unidas é formada por protetores voluntários que resgatam, cuidam e encaminham animais para adoção responsável. O grupo também recebe pedidos de ajuda e denúncias, organiza os cuidados diários e acompanha cada etapa da adoção. Com o apoio de voluntários e doações, busca oferecer proteção e um novo começo para cães e gatos.",
   quemSomosCartoes: [
     {
       titulo: "O que fazemos",
@@ -475,7 +544,7 @@ export const paginaAdocao: PaginaAdocao = {
     "Conheça os animais do nosso espaço. Use os filtros para encontrar seu novo companheiro.",
   porQueAdotarTitulo: "Por que adotar?",
   porQueAdotarDescricao:
-    "Adotar salva duas vidas: a do animal que ganha um lar e a do próximo que ocupa seu lugar no espaço.",
+    "Quando você adota, um animal encontra um lar e abre espaço para que outro também receba cuidado. Conheça cada história e descubra com calma quem pode fazer parte da sua vida.",
   processoTitulo: "Processo de adoção",
   processoDescricao: "Entenda as etapas do processo de adoção antes de preencher o formulário.",
   processoPassos: [
@@ -507,23 +576,23 @@ export const paginaDoacao: PaginaDoacao = {
     {
       titulo: "Alimentação",
       descricao: "Ração, água limpa e refeições diárias para cada animal resgatado.",
-      icone: "alimentacao",
+      imagem: { src: comidaIcone, alt: "Saco de ração com uma pata" },
     },
     {
       titulo: "Saúde",
       descricao: "Consultas, vacinas, vermifugação e medicamentos quando eles precisam.",
-      icone: "saude",
+      imagem: { src: animalIcone, alt: "Frasco de cuidado para animais com uma pata" },
     },
     {
       titulo: "Castração",
       descricao:
         "Cirurgias que previnem doenças e controlam a população com responsabilidade.",
-      icone: "castracao",
+      imagem: { src: cuidadoAnimalIcone, alt: "Coração com cães e gatos" },
     },
     {
       titulo: "Acolhimento",
       descricao: "Um espaço seguro, com higiene e carinho, até a adoção responsável.",
-      icone: "lar",
+      imagem: { src: abrigoIcone, alt: "Abrigo com uma pata" },
     },
   ],
   ajudaDestaque:

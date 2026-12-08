@@ -29,7 +29,7 @@ export default function Hero() {
       id="inicio"
       aria-roledescription="carrossel"
       aria-label="Fotos da Patinhas Unidas"
-      className="relative h-[700px] w-full scroll-mt-20 overflow-hidden bg-creme"
+      className="relative h-[850px] w-full scroll-mt-20 overflow-hidden bg-creme"
     >
       {slides.map((slide, i) => {
         const visivel = i === ativo;
@@ -52,7 +52,7 @@ export default function Hero() {
             type="button"
             aria-label="Foto anterior"
             onClick={() => setIndice((i) => (i - 1 + total) % total)}
-            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-preto/40 px-3 py-2 text-lg font-bold text-creme backdrop-blur hover:bg-preto/60"
+            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-preto/65 px-4 py-3 text-lg font-bold text-creme backdrop-blur transition-colors hover:bg-preto/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             ‹
           </button>
@@ -60,7 +60,7 @@ export default function Hero() {
             type="button"
             aria-label="Próxima foto"
             onClick={() => setIndice((i) => (i + 1) % total)}
-            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-preto/40 px-3 py-2 text-lg font-bold text-creme backdrop-blur hover:bg-preto/60"
+            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-preto/65 px-4 py-3 text-lg font-bold text-creme backdrop-blur transition-colors hover:bg-preto/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             ›
           </button>
@@ -71,7 +71,8 @@ export default function Hero() {
                 type="button"
                 aria-label={`Ir para a foto ${i + 1}`}
                 onClick={() => setIndice(i)}
-                className={`h-2.5 w-2.5 rounded-full ${
+                aria-current={i === ativo ? "true" : undefined}
+                className={`h-3 w-3 rounded-full ring-offset-2 ring-offset-preto/30 transition-transform hover:scale-125 focus-visible:outline-2 focus-visible:outline-white ${
                   i === ativo ? "bg-creme" : "bg-creme/40"
                 }`}
               />
