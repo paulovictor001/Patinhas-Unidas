@@ -95,46 +95,16 @@ export default function PageHero({
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-laranja-claro blur-3xl"
       />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-        <div>
-          <h1
-            id={id}
-            className="heading-page mt-5"
-          >
+      <div className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-14 lg:gap-y-0">
+        <div className="contents">
+          <h1 id={id} className="heading-page mt-5 text-marrom lg:col-start-1 lg:row-start-1">
             {titulo}{" "}
-            <span className="block text-terracota sm:inline">{destaque}</span>
+            <span className="block text-marrom sm:inline">{destaque}</span>
           </h1>
-          <p className="body-copy mt-5 max-w-xl sm:text-lg">
-            {descricao}
-          </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            {acoes.map((acao, indice) => (
-              <a
-                key={acao.label}
-                href={acao.href}
-                target={acao.externo ? "_blank" : undefined}
-                rel={acao.externo ? "noreferrer" : undefined}
-                className={indice === 0 ? botaoPrimario : botaoSecundario}
-              >
-                <Icone nome={acao.icone} className="h-4.5 w-4.5" />
-                {acao.label}
-              </a>
-            ))}
-          </div>
-          <ul className="mt-7 grid gap-2.5">
-            {topicos.map((topico) => (
-              <li key={topico} className="flex items-center gap-2.5 text-sm font-semibold text-preto/70">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-terracota/10 text-terracota">
-                  <Icone nome="check" className="h-3 w-3" />
-                </span>
-                {topico}
-              </li>
-            ))}
-          </ul>
         </div>
 
         {imagem && (
-          <div className="relative pb-6 sm:pb-8">
+          <div className="relative pb-6 sm:pb-8 lg:col-start-2 lg:row-start-1 lg:row-span-4">
             <img
               src={imagem.src}
               alt={imagem.alt ?? imagemAlt}
@@ -145,6 +115,34 @@ export default function PageHero({
             </div>
           </div>
         )}
+
+        <p className="body-copy mt-0 max-w-xl sm:text-lg lg:col-start-1 lg:row-start-2 lg:mt-5">
+          {descricao}
+        </p>
+        <div className="mt-0 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:col-start-1 lg:row-start-3 lg:mt-7">
+          {acoes.map((acao, indice) => (
+            <a
+              key={acao.label}
+              href={acao.href}
+              target={acao.externo ? "_blank" : undefined}
+              rel={acao.externo ? "noreferrer" : undefined}
+              className={indice === 0 ? botaoPrimario : botaoSecundario}
+            >
+              <Icone nome={acao.icone} className="h-4.5 w-4.5" />
+              {acao.label}
+            </a>
+          ))}
+        </div>
+        <ul className="mt-0 grid gap-2.5 lg:col-start-1 lg:row-start-4 lg:mt-7">
+          {topicos.map((topico) => (
+            <li key={topico} className="flex items-center gap-2.5 text-sm font-semibold text-preto/70">
+              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-terracota/10 text-terracota">
+                <Icone nome="check" className="h-3 w-3" />
+              </span>
+              {topico}
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

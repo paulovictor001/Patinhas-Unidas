@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import filhote from "../assets/filhote.jpg";
-import type { Imagem } from "../data/content";
+import { Link } from "react-router";
+import imagemFallback from "../assets/img-ficticia-2.jfif";
+import type { SlideHero } from "../data/content";
 import { useSiteContent } from "../lib/useSiteContent";
 
 // Fallback caso `pagina.heroSlides` fique vazio em content.ts.
-const fallbackSlides: Imagem[] = [
-  { src: filhote, alt: "Filhote resgatado pela Patinhas Unidas" },
+const fallbackSlides: SlideHero[] = [
+  { src: imagemFallback, alt: "Voluntário interage com um cão durante uma atividade ao ar livre" },
 ];
 
 export default function Hero() {
@@ -29,20 +30,55 @@ export default function Hero() {
       id="inicio"
       aria-roledescription="carrossel"
       aria-label="Fotos da Patinhas Unidas"
-      className="relative h-[850px] w-full scroll-mt-20 overflow-hidden bg-creme"
+      className="relative h-[700px] w-full scroll-mt-20 overflow-hidden bg-creme"
     >
       {slides.map((slide, i) => {
         const visivel = i === ativo;
+        const temApresentacao = Boolean(slide.titulo || slide.descricao || slide.chamada);
+
         return (
-          <img
+          <div
             key={i}
-            src={slide.src}
-            alt={slide.alt ?? "Foto do carrossel Patinhas Unidas"}
             aria-hidden={!visivel}
-            className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-700 ${
-              visivel ? "opacity-100" : "opacity-0"
+            className={`absolute inset-0 transition-opacity duration-700 motion-reduce:transition-none ${
+              visivel ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
-          />
+          >
+            <img
+              src={slide.src}
+              alt={temApresentacao ? "" : slide.alt ?? "Foto do carrossel Patinhas Unidas"}
+              className={`absolute inset-0 h-full w-full ${temApresentacao ? "object-cover" : "object-contain"}`}
+            />
+
+            {temApresentacao && (
+              <div className="relative z-10 mx-auto grid h-full max-w-7xl grid-cols-1 content-start items-start gap-y-3 px-6 pt-8 sm:px-10 sm:pt-10 lg:grid-cols-[48%_52%] lg:grid-rows-[auto_auto_auto] lg:content-center lg:items-center lg:gap-y-0 lg:px-12 lg:pt-0">
+                {slide.titulo && (
+                  <h1 className="heading-page max-w-[16ch] text-[clamp(2.25rem,5vw,60px)] text-marrom lg:col-start-1 lg:row-start-1">
+                    {slide.titulo}
+                  </h1>
+                )}
+                {slide.imagemSobreposta && (
+                  <img
+                    src={slide.imagemSobreposta.src}
+                    alt={slide.imagemSobreposta.alt ?? ""}
+                    className="pointer-events-none mx-auto aspect-square w-full max-w-[24rem] object-contain object-center lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:h-full lg:w-full lg:max-w-none lg:aspect-auto lg:object-right-bottom"
+                  />
+                )}
+                {slide.descricao && (
+                  <p className="body-copy max-w-lg text-preto sm:text-lg lg:col-start-1 lg:row-start-2 lg:mt-4">{slide.descricao}</p>
+                )}
+                {slide.chamada && slide.destinoChamada && (
+                  <Link
+                    to={slide.destinoChamada}
+                    tabIndex={visivel ? 0 : -1}
+                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-terracota px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-terracota-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marrom lg:col-start-1 lg:row-start-3 lg:mt-6"
+                  >
+                    {slide.chamada}
+                  </Link>
+                )}
+              </div>
+            )}
+          </div>
         );
       })}
 
@@ -52,7 +88,7 @@ export default function Hero() {
             type="button"
             aria-label="Foto anterior"
             onClick={() => setIndice((i) => (i - 1 + total) % total)}
-            className="absolute left-4 top-1/2 -translate-y-1/2 rounded-full bg-preto/65 px-4 py-3 text-lg font-bold text-creme backdrop-blur transition-colors hover:bg-preto/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="absolute left-4 top-1/2 z-20 -translate-y-1/2 rounded-full bg-preto/65 px-4 py-3 text-lg font-bold text-creme backdrop-blur transition-colors hover:bg-preto/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             ‹
           </button>
@@ -60,11 +96,11 @@ export default function Hero() {
             type="button"
             aria-label="Próxima foto"
             onClick={() => setIndice((i) => (i + 1) % total)}
-            className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-preto/65 px-4 py-3 text-lg font-bold text-creme backdrop-blur transition-colors hover:bg-preto/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="absolute right-4 top-1/2 z-20 -translate-y-1/2 rounded-full bg-preto/65 px-4 py-3 text-lg font-bold text-creme backdrop-blur transition-colors hover:bg-preto/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             ›
           </button>
-          <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
+          <div className="absolute bottom-4 left-1/2 z-20 flex -translate-x-1/2 gap-2">
             {slides.map((_, i) => (
               <button
                 key={i}

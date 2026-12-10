@@ -182,19 +182,33 @@ export default function DenunciasPage() {
           aria-hidden="true"
           className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-laranja-claro blur-3xl"
         />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
-          <div>
-            <h1
-              id="denuncias-titulo"
-              className="heading-page mt-5"
-            >
+        <div className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-x-14 lg:gap-y-0">
+          <div className="contents">
+            <h1 id="denuncias-titulo" className="heading-page mt-5 lg:col-start-1 lg:row-start-1">
               {pagina.heroTitulo}{" "}
               <span className="block text-terracota sm:inline">{pagina.heroDestaque}</span>
             </h1>
-            <p className="body-copy mt-5 max-w-xl sm:text-lg">
-              {pagina.heroDescricao}
-            </p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+          </div>
+
+          {pagina.heroImagem && (
+            <div className="relative pb-6 sm:pb-8 lg:col-start-2 lg:row-start-1 lg:row-span-4">
+              <img
+                src={pagina.heroImagem.src}
+                alt={pagina.heroImagem.alt ?? "Animal resgatado pela Patinhas Unidas"}
+                className="aspect-[4/3] w-full rounded-3xl border border-marrom/10 bg-branco object-cover shadow-xl"
+              />
+              <div className="absolute right-4 -bottom-2 left-4 rounded-2xl border border-marrom/10 bg-branco/95 p-4 shadow-lg backdrop-blur sm:right-auto sm:left-6 sm:max-w-xs">
+                <p className="text-sm font-semibold text-preto">
+                  Denunciar com segurança é um gesto de empatia.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <p className="body-copy mt-0 max-w-xl sm:text-lg lg:col-start-1 lg:row-start-2 lg:mt-5">
+            {pagina.heroDescricao}
+          </p>
+          <div className="mt-0 flex flex-col gap-3 sm:flex-row sm:flex-wrap lg:col-start-1 lg:row-start-3 lg:mt-7">
               <a href={pagina.checklistArquivo} download className={botaoPrimario}>
                 <Icone nome="download" className="h-4.5 w-4.5" />
                 {pagina.checklistBotao}
@@ -208,8 +222,8 @@ export default function DenunciasPage() {
                 <Icone nome="whatsapp" className="h-4.5 w-4.5" />
                 {pagina.ajudaBotao}
               </a>
-            </div>
-            <ul className="mt-7 grid gap-2.5">
+          </div>
+          <ul className="mt-0 grid gap-2.5 lg:col-start-1 lg:row-start-4 lg:mt-7">
               {pagina.heroTopicos.map((topico) => (
                 <li key={topico} className="flex items-center gap-2.5 text-sm font-semibold text-preto/70">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-terracota/10 text-terracota">
@@ -218,23 +232,7 @@ export default function DenunciasPage() {
                   {topico}
                 </li>
               ))}
-            </ul>
-          </div>
-
-          {pagina.heroImagem && (
-            <div className="relative pb-6 sm:pb-8">
-              <img
-                src={pagina.heroImagem.src}
-                alt={pagina.heroImagem.alt ?? "Animal resgatado pela Patinhas Unidas"}
-                className="aspect-[4/3] w-full rounded-3xl border border-marrom/10 bg-branco object-cover shadow-xl"
-              />
-              <div className="absolute right-4 -bottom-2 left-4 rounded-2xl border border-marrom/10 bg-branco/95 p-4 shadow-lg backdrop-blur sm:right-auto sm:left-6 sm:max-w-xs">
-                <p className="text-sm font-semibold text-preto">
-                  Denunciar com segurança é um gesto de empatia.
-                </p>
-              </div>
-            </div>
-          )}
+          </ul>
         </div>
       </section>
 

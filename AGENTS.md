@@ -135,10 +135,10 @@ python manage.py check
 ## Convenção visual do frontend
 
 - A skill local [`frontend-design`](./.agents/skills/frontend-design/SKILL.md) orienta a criação de interfaces novas e redesenhos relevantes. Antes da implementação, defina uma direção visual breve e específica para o conteúdo; depois critique-a em relação ao briefing.
-- Ao aplicar a skill neste projeto, preserve a identidade e as regras já documentadas em `frontend/AGENTS.md` e `frontend/src/index.css` (tokens, tipografia compartilhada, cores funcionais, carrossel da Home sem título visível e ausência de selos decorativos). A skill complementa essas regras e não autoriza criar um sistema visual paralelo.
+- Ao aplicar a skill neste projeto, preserve a identidade e as regras já documentadas em `frontend/AGENTS.md` e `frontend/src/index.css` (tokens, tipografia compartilhada, cores funcionais, carrossel da Home com slides de imagem ou apresentação conforme o conteúdo e ausência de selos decorativos). A skill complementa essas regras e não autoriza criar um sistema visual paralelo.
 - Considere responsividade, foco visível, contraste e preferência por movimento reduzido durante a implementação. Use referências visuais ASCII simples quando ajudarem a comparar alternativas de layout.
 - A tipografia de títulos e textos usa as classes compartilhadas `heading-page`, `heading-section`, `heading-card`, `body-copy` e `body-card` definidas em `frontend/src/index.css`, com a página de doação como referência visual. `heading-section` usa marrom e tamanho fluido de 32 px a 45 px; `heading-card` também usa marrom. Nas seções, use marrom nos detalhes e terracota nos acentos e ações.
-- Preserve cores inversas em fundos escuros e cores funcionais em avisos e ações. A Home mantém o carrossel de imagens sem um novo título visível.
+- Preserve cores inversas em fundos escuros e cores funcionais em avisos e ações. O carrossel da Home aceita slides de imagem e slides com texto de apresentação e chamada, sem alterar a altura de 700 px.
 - O cabeçalho apresenta somente a imagem da logo em `75 × 75 px`, sem texto ao lado nem moldura circular; mantenha `object-contain` e destaque visual em desktop e no menu móvel.
 - A Home segue a sequência: carrossel (700 px), seção de três chamadas com GIFs para adoção, doação e voluntariado, Quem somos, Como atuamos, Objetivos, Adoção em destaque, uso das doações e Contato, antes do rodapé global. Preserve conteúdo e destinos dos links; use composições editoriais com imagens em destaque, textos alinhados à esquerda quando apropriado e uma única entrada visual discreta para a página.
 - Na Home, use fundos `marrom` ou `terracota` apenas em algumas seções e mantenha `branco` ou `creme` nas demais para equilibrar a página. Use cartões claros com texto escuro e cores inversas em títulos e descrições sobre fundos escuros.
@@ -164,6 +164,11 @@ python manage.py check
 - **Escopo:** não antecipe tarefas de outras issues (ex.: não criar modelos nos apps antes do épico 2).
 - **Frontend:** detalhes de componentes, rotas, tokens de tema e conteúdo estão em [`frontend/AGENTS.md`](./frontend/AGENTS.md).
 - **Hero da Home:** o carrossel de imagens tem altura fixa de 700px em todos os tamanhos de tela.
+- O H1 do slide de apresentação do hero da Home usa tamanho responsivo de até 60px; mantenha somente os slides cadastrados em `paginaInicial.heroSlides`.
+- O H1 e o trecho em destaque do `PageHero` usam marrom nas páginas de adoção, doação e voluntariado.
+- Em telas móveis e tablets, os heroes de conteúdo apresentam H1, imagem, descrição e ações nessa ordem; em desktop, texto e imagem ficam em colunas. Isso vale para `PageHero` e para o hero próprio de denúncias.
+- No slide de apresentação da Home, a ilustração de fundo permanece decorativa e a imagem sobreposta dos animais entra no fluxo móvel entre o H1 e a descrição, em área quadrada de até 24 rem para dar destaque; no desktop, fica ao lado do texto. A altura do carrossel permanece 700 px.
+- Os heroes de doação, voluntariado e denúncias usam fotos locais diferentes (`img-ficticia-2.jfif`, `img-ficticia-3.jpg` e `pet1.jpeg`) com texto alternativo descritivo.
 - **Selos:** páginas e blocos de conteúdo não exibem selos decorativos.
 - **Imagens do conteúdo:** variáveis de imagem usadas em `frontend/src/data/content.ts` precisam ser importadas de `frontend/src/assets`.
 - Os cards de “Objetivos” usam três ícones locais, configurados no campo `imagemIcone` da lista `objetivos` em `frontend/src/data/content.ts`.
@@ -171,6 +176,7 @@ python manage.py check
 - A Home apresenta três cards de cães fictícios no destaque de adoção; as fotos e os dados desses animais vêm da lista `animais` em `frontend/src/data/content.ts`.
 - A página `/animais` usa no hero uma foto aleatória de um animal com foto disponível, escolhida ao abrir a página; se nenhuma foto estiver disponível, usa `paginaAdocao.heroImagem`. A seção “Por que adotar?” aparece em uma faixa marrom de largura total, como a seção Quem somos da Home, com texto e chamada à esquerda e três impactos ilustrados à direita (em coluna no mobile). Usa os ícones locais de abrigo, clínica de cuidado e cuidado animal. A chamada “Conheça os animais disponíveis” e o botão do hero usam `#animais-lista`, posicionado nos filtros; busca, filtros e cards mantêm seu comportamento.
 - A seção de uso das doações na Home é alimentada por `comoUtilizamos`, mantém quatro categorias agrupando itens semelhantes e exibe todas sem controle “Ver mais”. Na segunda seção de `/doacao`, “Como sua doação ajuda”, os quatro cartões usam os ícones locais de ração, cuidado animal, coração com animais e abrigo, sem moldura ou fundo quadrado.
+- Na seção “Doação de recursos” de `/doacao`, saúde veterinária, prevenção e castração são agrupadas em um item, totalizando três opções; a lista de quatro categorias da Home permanece separada.
 
 ## Checklist ao finalizar uma alteração
 

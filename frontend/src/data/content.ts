@@ -4,20 +4,21 @@
 // (ex.: `import foto from "../assets/foto.jpg"` → `foto: { src: foto, alt: "..." }`).
 // Contato/WhatsApp/Pix seguem placeholders — validar os reais com a ONG.
 
-import img_hero from "../assets/Cada patinha merece um lar.jpg";
+import heroDesktop from "../assets/hero_desktop_sem_cachorro.png";
+import heroAnimais from "../assets/animais-img-hero.webp";
 import abrigoIcone from "../assets/abrigo-de-animais.png";
 import animalIcone from "../assets/animal.png";
 import cachorroIcone from "../assets/cachorro.png";
 import casaAnimaisIcone from "../assets/casa-de-animais.png";
 import cuidadoAnimalIcone from "../assets/cuidado-animal.png";
 import comidaIcone from "../assets/comida.png";
-import filhote from "../assets/filhote.jpg";
 import filhoteViraLata from "../assets/filhote-de-vira-lata.avif";
 import imagemPet1 from "../assets/pet1.jpeg";
 import imagemTrabalho2 from "../assets/img-ficticia-2.jfif";
 import imagemTrabalho3 from "../assets/img-ficticia-3.jpg";
 import viraLata2 from "../assets/viralata2.jfif";
 import viraLata3 from "../assets/viralata3.jfif";
+import { routes } from "../lib/routes";
 
 /** Imagem local: `src` é o valor importado de `src/assets` (ou uma URL). */
 export interface Imagem {
@@ -90,7 +91,7 @@ export interface ContatoResolved {
 }
 
 export interface PaginaInicial {
-  heroSlides: Imagem[];
+  heroSlides: SlideHero[];
   quemSomosTitulo: string;
   quemSomosDescricao: string;
   quemSomosImagem?: Imagem;
@@ -108,6 +109,14 @@ export interface PaginaInicial {
   contatoDescricao: string;
   rodapeResumo: string;
   rodapeDireitos: string;
+}
+
+export interface SlideHero extends Imagem {
+  titulo?: string;
+  descricao?: string;
+  chamada?: string;
+  destinoChamada?: string;
+  imagemSobreposta?: Imagem;
 }
 
 export interface PaginaAdocao {
@@ -211,7 +220,7 @@ export const site = {
   nome: "Patinhas Unidas PP",
   tagline: "Resgate, cuidado e adoção responsável",
   descricao:
-    "Somos um grupo de protetores de animais. Resgatamos, cuidamos e encaminhamos cães e gatos para lares responsáveis — e precisamos da sua ajuda para continuar.",
+    "Somos um grupo de protetores de animais. Resgatamos, cuidamos e encaminhamos cães e gatos para lares responsáveis, e precisamos da sua ajuda para continuar.",
 };
 
 export interface SiteContent {
@@ -482,15 +491,27 @@ export const comoUtilizamos: UsoDoacao[] = [
 ];
 
 export const passosDoacao: string[] = [
-  "Escolha o valor que puder contribuir — qualquer ajuda importa.",
+  "Escolha o valor que puder contribuir, qualquer ajuda importa.",
   "Doe via Pix usando a chave abaixo ou chame no WhatsApp.",
   "Envie o comprovante pelo Instagram ou WhatsApp para agradecermos.",
 ];
 
-// Slides do carrossel do hero (conteúdo mocado).
+// Slides do carrossel do hero. Slides podem ser apenas imagem ou incluir apresentação e chamada.
 export const paginaInicial: PaginaInicial = {
   heroSlides: [
-    { src: img_hero, alt: "imagem de dois animais" },
+    {
+      src: heroDesktop,
+      alt: "Fundo ilustrado em creme com detalhes de patinhas e ossos",
+      titulo: "Patinhas Unidas: cuidado e proteção para cães e gatos",
+      descricao:
+        "Somos um grupo de protetores voluntários que acolhe animais e trabalha para encontrar para cada um um lar responsável.",
+      chamada: "Conheça os animais",
+      destinoChamada: routes.animals,
+      imagemSobreposta: {
+        src: heroAnimais,
+        alt: "Um cachorro e um gato acolhidos juntos",
+      },
+    },
   ],
   quemSomosTitulo: "Um pequeno grupo com um grande propósito",
   quemSomosDescricao:
@@ -562,6 +583,10 @@ export const paginaDoacao: PaginaDoacao = {
   heroDestaque: "cuidado todos os dias.",
   heroDescricao:
     "Ração, remédios, castração e cuidados de saúde dependem de doações. Cada contribuição vira cuidado direto para os cães e gatos resgatados pela Patinhas Unidas.",
+  heroImagem: {
+    src: imagemTrabalho2,
+    alt: "Voluntário interage com um cão durante uma atividade ao ar livre",
+  },
 
   heroTopicos: [
     "Doação via Pix ou WhatsApp",
@@ -631,8 +656,11 @@ export const paginaVoluntariado: PaginaVoluntariado = {
   heroTitulo: "Doar tempo também é",
   heroDestaque: "um ato de cuidado.",
   heroDescricao:
-    "O trabalho da Patinhas Unidas é feito por protetores voluntários. Venha somar com tempo, cuidado e carinho — cada ajuda faz diferença na vida dos animais.",
-  heroImagem: { src: filhote, alt: "Voluntários com animais resgatados" },
+    "O trabalho da Patinhas Unidas é feito por protetores voluntários. Venha somar com tempo, cuidado e carinho, cada ajuda faz diferença na vida dos animais.",
+  heroImagem: {
+    src: imagemTrabalho3,
+    alt: "Voluntária cercada por cães resgatados",
+  },
   heroTopicos: [
     "Feito por protetores voluntários",
     "Diferentes formas de ajudar",
@@ -641,7 +669,7 @@ export const paginaVoluntariado: PaginaVoluntariado = {
   heroCartaoTexto: "Tempo e carinho também salvam vidas.",
   formTitulo: "Preencha e seja voluntário",
   formDescricao:
-    "Você não precisa ter experiência prévia. Com cerca de 2 horas por semana já faz muita diferença — conte pra gente como você pode ajudar.",
+    "Você não precisa ter experiência prévia. Com cerca de 2 horas por semana já faz muita diferença, conte pra gente como você pode ajudar.",
   formCartaoTitulo: "Formulário para voluntários",
   formAviso:
     "Após enviar, a equipe entrará em contato pelo WhatsApp. O preenchimento não significa vínculo automático.",
@@ -672,8 +700,8 @@ export const paginaDenuncias: PaginaDenuncias = {
   heroDescricao:
     "Maus-tratos não são normais e não devem ser ignorados. Reunimos o passo a passo, os canais oficiais e o apoio que você precisa para agir com segurança.",
   heroImagem: {
-    src: filhote,
-    alt: "Filhote resgatado, símbolo do cuidado da Patinhas Unidas",
+    src: imagemPet1,
+    alt: "Mão acolhe a pata de um cão em sinal de cuidado",
   },
   heroTopicos: [
     "Orientação passo a passo",

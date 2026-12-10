@@ -36,6 +36,16 @@ export default function DoacaoPage() {
   const urlCompartilhar = `https://wa.me/?text=${encodeURIComponent(
     `Ajude a Patinhas Unidas com uma doação via Pix! Chave: ${contato.pixChave}`
   )}`;
+  const recursos = [
+    comoUtilizamos[0],
+    {
+      titulo: "Saúde e prevenção",
+      descricao:
+        "Consultas, exames, medicamentos, vacinas, castração, vermifugação e atendimento em emergências.",
+      icone: "✚",
+    },
+    comoUtilizamos[3],
+  ];
 
   return (
     <div className="bg-creme">
@@ -46,7 +56,7 @@ export default function DoacaoPage() {
         descricao={paginaDoacao.heroDescricao}
         topicos={paginaDoacao.heroTopicos}
         imagem={paginaDoacao.heroImagem}
-        imagemAlt="Filhote resgatado pela Patinhas Unidas"
+        imagemAlt="Voluntário interage com um cão durante uma atividade ao ar livre"
         cartaoTexto={paginaDoacao.heroCartaoTexto}
         acoes={[
           {
@@ -232,8 +242,8 @@ export default function DoacaoPage() {
             title={paginaDoacao.formasRecursosTitulo}
             description={paginaDoacao.formasRecursosDescricao}
           />
-          <ul className="grid gap-10 md:grid-cols-3">
-            {comoUtilizamos.map((item, i) => (
+          <ul className="grid gap-8 md:grid-cols-3">
+            {recursos.map((item, i) => (
               <li key={item.titulo} className="flex flex-col items-center text-center">
                 {item.imagemIcone ? (
                   <img
