@@ -71,11 +71,12 @@ class AnimalPublicoSerializer(serializers.ModelSerializer):
         }
 
     def get_fotos(self, animal):
-        return [presigned_url(foto.arquivo.name) for foto in animal.fotos.all()]
+        return [presigned_url(foto.arquivo_url.name) for foto in animal.fotos.all()]
 
 
 class FotoAnimalSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
+    criada_em = serializers.DateTimeField(source='criado_em', read_only=True)
 
     class Meta:
         model = FotoAnimal
@@ -83,11 +84,11 @@ class FotoAnimalSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_url(self, foto):
-        return presigned_url(foto.arquivo.name)
+        return presigned_url(foto.arquivo_url.name)
 
 
 class FotoAnimalUploadSerializer(serializers.ModelSerializer):
-    foto = serializers.FileField(source='arquivo')
+    foto = serializers.FileField(source='arquivo_url')
 
     class Meta:
         model = FotoAnimal

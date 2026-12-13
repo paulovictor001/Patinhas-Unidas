@@ -1,0 +1,60 @@
+from django.db import IntegrityError, transaction
+from django.test import TestCase
+
+from animais.models import Animal, FotoAnimal
+from usuarios.models import Endereco, User
+
+
+class FotoAnimalModelTests(TestCase):
+    def setUp(self):
+        responsavel = User.objects.create_user(
+            email='responsavel@example.com',
+            nome='Responsável',
+            password='SenhaSegura123!',
+        )
+        endereco = Endereco.objects.create(
+            usuario=responsavel,
+            apelido='Casa',
+            logradouro='Rua Um',
+        )
+        self.animal = Animal.objects.create(
+            responsavel=responsavel,
+            endereco=endereco,
+            nome='Luna',
+            sexo=Animal.Sexo.FEMEA,
+            personalidade='Carinhosa',
+            condicoes_fisicas='Saudável',
+            descricao='Procura um lar.',
+        )
+
+    def test_animal_accepts_multiple_photos_ordered_by_display_order(self):
+        FotoAnimal.objects.create(
+            animal=self.animal,
+            arquivo_url='animais/1/segunda.jpg',
+            ordem=2,
+        )
+        FotoAnimal.objects.create(
+            animal=self.animal,
+            arquivo_url='animais/1/primeira.jpg',
+            ordem=1,
+        )
+
+        self.assertEqual(self.animal.fotos.count(), 2)
+        self.assertEqual(
+            list(self.animal.fotos.values_list('ordem', flat=True)),
+            [1, 2],
+        )
+
+    def test_animal_can_have_at_most_one_primary_photo(self):
+        FotoAnimal.objects.create(
+            animal=self.animal,
+            arquivo_url='animais/1/principal.jpg',
+            principal=True,
+        )
+
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            FotoAnimal.objects.create(
+                animal=self.animal,
+                arquivo_url='animais/1/outra-principal.jpg',
+                principal=True,
+            )

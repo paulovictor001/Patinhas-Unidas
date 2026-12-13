@@ -59,12 +59,21 @@ class Animal(models.Model):
 
 class FotoAnimal(models.Model):
     animal = models.ForeignKey(Animal, related_name='fotos', on_delete=models.CASCADE)
-    arquivo = models.FileField(
+    arquivo_url = models.FileField(
         storage=default_storage,
         upload_to=animal_photo_upload_to,
         validators=[validate_image_file],
     )
-    criada_em = models.DateTimeField(auto_now_add=True)
+    ordem = models.PositiveSmallIntegerField(default=0)
+    principal = models.BooleanField(default=False)
+    criado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['id']
+        ordering = ['ordem', 'id']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['animal'],
+                condition=models.Q(principal=True),
+                name='unique_principal_foto_per_animal',
+            ),
+        ]

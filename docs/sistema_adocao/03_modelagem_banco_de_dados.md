@@ -114,14 +114,14 @@ ninhadas e grupos.
 | --- | --- | --- | --- |
 | `id` | Inteiro / UUID | Sim | Chave primária. |
 | `animal_id` | Inteiro / UUID | Sim | FK para `animais.id`. |
-| `arquivo_url` | Texto | Sim | Caminho ou URL da imagem armazenada. |
-| `ordem` | Inteiro | Não | Ordem de exibição da foto. |
-| `principal` | Booleano | Não | Indica se é a foto principal. |
+| `arquivo_url` | Texto | Sim | Chave do arquivo no bucket privado; não armazena URL pública. |
+| `ordem` | Inteiro | Sim | Ordem de exibição; padrão `0`. |
+| `principal` | Booleano | Sim | Indica a foto principal; padrão `false`, com no máximo uma por animal. |
 | `criado_em` | Data/hora | Sim | Data de inclusão. |
 
-**Ponto a validar:** o requisito original menciona foto do animal, mas
-não determina se será permitida uma ou várias. A tabela separada é uma
-proposta que permite múltiplas imagens.
+Cada animal pode ter várias fotos. Uma restrição única condicional impede
+que mais de uma foto do mesmo animal seja marcada como principal. A ordem
+de exibição é armazenada no campo `ordem`.
 
 ### 3.4 Tabela `analises_cadastros_animais`
 
