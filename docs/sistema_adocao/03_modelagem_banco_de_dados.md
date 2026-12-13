@@ -31,6 +31,8 @@ identificados como **proposta** ou **a validar**.
 | Origem | Relacionamento | Destino | Cardinalidade |
 | --- | --- | --- | --- |
 | `usuarios` | cadastra | `animais` | 1:N |
+| `usuarios` | possui | `enderecos` | 1:N |
+| `enderecos` | informa o local de | `animais` | 1:N |
 | `animais` | possui | `fotos_animais` | 1:N |
 | `animais` | recebe | `analises_cadastros_animais` | 1:N, se houver histórico |
 | `usuarios` | realiza | `analises_cadastros_animais` | 1:N |
@@ -53,7 +55,7 @@ identificados como **proposta** ou **a validar**.
 | `email` | Texto | Sim | Único; utilizado na autenticação. |
 | `senha_hash` | Texto | Sim | Hash seguro da senha; nunca armazenar senha em texto puro. |
 | `perfil` | Enum / Texto | Sim | `CONTRIBUINTE` ou `ADMINISTRADOR`. |
-| `endereco` | Texto | Não | Informação complementar do perfil. |
+| `endereco` | Texto | Não | Campo legado preservado na migração; novos endereços ficam em tabela própria. |
 | `telefone` | Texto | Não | Informação complementar; pode ser utilizado para contato por WhatsApp. |
 | `ativo` | Booleano | Proposta | Indica se a conta está ativa. |
 | `criado_em` | Data/hora | Sim | Data de criação do registro. |
@@ -62,6 +64,14 @@ identificados como **proposta** ou **a validar**.
 **Regras associadas:** - O cadastro inicial exige nome, e-mail e
 senha. - Endereço e telefone podem ser preenchidos posteriormente. - O
 perfil determina as permissões do usuário.
+
+### 3.1.1 Tabela `enderecos`
+
+Cada conta pode cadastrar vários endereços identificados por apelido. O
+CEP, logradouro, número, bairro, cidade e UF são obrigatórios para novos
+registros; complemento é opcional. O ViaCEP auxilia no preenchimento pelo
+CEP. Os dados completos ficam privados; animais expõem somente bairro,
+cidade e UF.
 
 ### 3.2 Tabela `animais`
 
@@ -83,7 +93,7 @@ usuário responsável.
 | `personalidade` | Texto | A validar | Características de personalidade. |
 | `quantidade_disponivel` | Inteiro | A validar | Quantidade informada no cadastro; regra para ninhadas/grupos pendente. |
 | `descricao` | Texto | Sim | Descrição resumida do animal. |
-| `localizacao` | Texto | Sim | Local onde o animal se encontra. |
+| `endereco_id` | Inteiro | Sim | FK para `enderecos.id`; o endereço completo fica privado. A localização pública exibe somente bairro, cidade e UF. |
 | `status_cadastro` | Enum / Texto | Sim | Proposta: `AGUARDANDO_APROVACAO`, `APROVADO`, `REJEITADO`. |
 | `status_publicacao` | Enum / Texto | Sim | Proposta: `PUBLICADO`, `OCULTO`, `REMOVIDO`, `ADOTADO`. |
 | `criado_em` | Data/hora | Sim | Data de cadastro. |

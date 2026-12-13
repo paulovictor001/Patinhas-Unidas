@@ -55,6 +55,10 @@ class CookieJWTAuthentication(JWTAuthentication):
 
         return user, validated_token
 
+    def authenticate_header(self, request):
+        """Garante 401 (com challenge) para recursos protegidos sem sessão."""
+        return 'Cookie'
+
 
 class CookieJWTAuthenticationScheme(OpenApiAuthenticationExtension):
     """Documenta o cookie de acesso no schema OpenAPI."""

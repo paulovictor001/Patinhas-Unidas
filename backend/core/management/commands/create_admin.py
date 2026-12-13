@@ -9,11 +9,11 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         User = get_user_model()
 
-        username = os.environ.get("DJANGO_SUPERUSER_USERNAME")
         email = os.environ.get("DJANGO_SUPERUSER_EMAIL")
+        nome = os.environ.get("DJANGO_SUPERUSER_NAME")
         password = os.environ.get("DJANGO_SUPERUSER_PASSWORD")
 
-        if not all([username, email, password]):
+        if not all([nome, email, password]):
             self.stdout.write(
                 self.style.WARNING(
                     "Variáveis do superusuário não configuradas."
@@ -26,8 +26,8 @@ class Command(BaseCommand):
             return
 
         User.objects.create_superuser(
-            username=username,
             email=email,
+            nome=nome,
             password=password,
         )
 

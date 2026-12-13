@@ -3,6 +3,8 @@ import { Link } from "react-router";
 import logo from "../assets/logo.png";
 import { siteMenu } from "../data/content";
 import { useSiteContent } from "../lib/useSiteContent";
+import { useAuth } from "../lib/useAuth";
+import { routes } from "../lib/routes";
 
 function Chevron({ aberto }: { aberto: boolean }) {
   return (
@@ -23,6 +25,8 @@ function Chevron({ aberto }: { aberto: boolean }) {
 
 export default function Header() {
   const { contato } = useSiteContent();
+  const { user } = useAuth();
+  const accountRoute = user?.perfil === "ADMINISTRADOR" ? routes.adminProfile : routes.profile;
   const [dropdownAberto, setDropdownAberto] = useState<string | null>(null);
   const [drawerAberto, setDrawerAberto] = useState(false);
   const [grupoAberto, setGrupoAberto] = useState<string | null>(null);
@@ -147,6 +151,10 @@ export default function Header() {
           {/* Direita: contato + CTA, como no template */}
           <div className="flex shrink-0 items-center gap-4">
 
+            <Link to={user ? accountRoute : routes.login} className="hidden rounded-full border border-marrom/20 px-4 py-2 text-sm font-bold text-marrom hover:bg-laranja-claro sm:inline-flex">
+              {user ? "Minha conta" : "Entrar"}
+            </Link>
+
             <Link
               to="/doacao"
               className="hidden items-center gap-2 rounded-full bg-terracota py-2 pr-2 pl-5 text-sm font-bold whitespace-nowrap text-white shadow transition hover:bg-terracota-dark sm:inline-flex"
@@ -249,6 +257,9 @@ export default function Header() {
           </nav>
 
           <div className="space-y-3 border-t border-marrom/10 px-5 py-4">
+            <Link to={user ? accountRoute : routes.login} onClick={() => setDrawerAberto(false)} className="block rounded-full border border-marrom/20 px-4 py-3 text-center text-sm font-bold text-marrom">
+              {user ? "Minha conta" : "Entrar na minha conta"}
+            </Link>
             <a href={telefoneHref} target="_blank" rel="noreferrer" className="flex items-center gap-2.5">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-laranja-claro text-terracota">
                 <svg aria-hidden="true" viewBox="0 0 20 20" className="h-4.5 w-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">

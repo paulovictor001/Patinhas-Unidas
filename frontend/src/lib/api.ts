@@ -10,8 +10,8 @@
  * - Erros da API são normalizados em `ApiError` (mensagem + erros por campo),
  *   conforme o formato único do documento 04 (seção 6).
  *
- * Use `apiRequest` (ou os atalhos de `api`) nas novas áreas; não chame
- * `fetch` diretamente.
+ * Use `apiRequest` (ou os atalhos de `api`) nas novas áreas. A exceção é a
+ * consulta pública do ViaCEP, encapsulada em `lib/viacep.ts`.
  */
 
 const DEFAULT_API_URL = "http://localhost:8000/api/v1";

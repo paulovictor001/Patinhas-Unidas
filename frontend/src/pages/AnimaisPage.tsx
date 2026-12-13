@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import abrigoIcone from "../assets/abrigo-de-animais.png";
 import clinicaIcone from "../assets/clinica-de-cuidado-de-animais-domesticos.png";
 import cuidadoIcone from "../assets/cuidado-animal.png";
@@ -7,10 +7,23 @@ import AnimalCard from "../components/AnimalCard";
 import PageHero from "../components/PageHero";
 import { idadeTexto } from "../data/content";
 import { useSiteContent } from "../lib/useSiteContent";
+import { api } from "../lib/api";
 
 type EspecieFiltro = "todos" | "cachorro" | "gato";
 type SexoFiltro = "todos" | "macho" | "fêmea";
 type UnidadeFiltro = "todas" | "anos" | "meses";
+
+interface AnimalPublicado {
+  id: number;
+  nome: string;
+  tipo: "CACHORRO" | "GATO";
+  sexo: "MACHO" | "FEMEA";
+  idade_anos: number | null;
+  idade_meses: number | null;
+  descricao: string;
+  localizacao: { bairro: string; cidade: string; uf: string };
+  fotos: string[];
+}
 
 const fieldLabelClass =
   "mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-preto/50";
@@ -31,6 +44,21 @@ export default function AnimaisPage() {
   const [sexo, setSexo] = useState<SexoFiltro>("todos");
   const [unidade, setUnidade] = useState<UnidadeFiltro>("todas");
   const [busca, setBusca] = useState("");
+  const [animaisPublicados, setAnimaisPublicados] = useState<AnimalPublicado[]>([]);
+  const [publicLoading, setPublicLoading] = useState(true);
+  const [publicError, setPublicError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    api.get<AnimalPublicado[]>("/animais/").then((items) => {
+      if (active) setAnimaisPublicados(items);
+    }).catch(() => {
+      if (active) setPublicError("Não foi possível carregar os animais cadastrados pela comunidade.");
+    }).finally(() => {
+      if (active) setPublicLoading(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase();
@@ -42,6 +70,20 @@ export default function AnimaisPage() {
       return true;
     });
   }, [animais, especie, sexo, unidade, busca]);
+
+  const publicadosFiltrados = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase("pt-BR");
+    return animaisPublicados.filter((animal) => {
+      const animalTipo = animal.tipo === "CACHORRO" ? "cachorro" : "gato";
+      const animalSexo = animal.sexo === "MACHO" ? "macho" : "fêmea";
+      const animalUnidade = (animal.idade_anos ?? 0) > 0 ? "anos" : "meses";
+      if (especie !== "todos" && animalTipo !== especie) return false;
+      if (sexo !== "todos" && animalSexo !== sexo) return false;
+      if (unidade !== "todas" && animalUnidade !== unidade) return false;
+      if (termo && !`${animal.nome} ${animal.id}`.toLocaleLowerCase("pt-BR").includes(termo)) return false;
+      return true;
+    });
+  }, [animaisPublicados, especie, sexo, unidade, busca]);
 
   const temFiltroAtivo =
     especie !== "todos" || sexo !== "todos" || unidade !== "todas" || busca.trim() !== "";
@@ -265,11 +307,33 @@ export default function AnimaisPage() {
 
           <p aria-live="polite" className="mb-6 text-center">
             <span className="inline-block rounded-full border border-marrom/10 bg-branco/90 px-4 py-1.5 text-xs font-bold text-preto/60 shadow-sm">
-              {filtrados.length === 0
+              {filtrados.length + publicadosFiltrados.length === 0
                 ? "Nenhum animal encontrado com esses filtros."
-                : `${filtrados.length} ${filtrados.length === 1 ? "animal disponível" : "animais disponíveis"}`}
+                : `${filtrados.length + publicadosFiltrados.length} ${filtrados.length + publicadosFiltrados.length === 1 ? "animal disponível" : "animais disponíveis"}`}
             </span>
           </p>
+
+          {(publicLoading || publicError || publicadosFiltrados.length > 0) && <section aria-labelledby="animais-comunidade-titulo" className="mx-auto mb-10 max-w-4xl">
+            <h2 id="animais-comunidade-titulo" className="heading-section mb-5">Animais cadastrados pela comunidade</h2>
+            {publicLoading && <p role="status" className="text-sm text-preto/65">Carregando animais…</p>}
+            {publicError && <p role="status" className="rounded-lg bg-laranja-claro p-4 text-sm text-marrom">{publicError}</p>}
+            <div className="grid gap-6 sm:grid-cols-2">
+              {publicadosFiltrados.map((animal) => {
+                const idade = [animal.idade_anos ? `${animal.idade_anos} ${animal.idade_anos === 1 ? "ano" : "anos"}` : "", animal.idade_meses ? `${animal.idade_meses} ${animal.idade_meses === 1 ? "mês" : "meses"}` : ""].filter(Boolean).join(" e ") || "Idade não informada";
+                const photo = animal.fotos[0];
+                return <article key={animal.id} className="overflow-hidden rounded-2xl border border-marrom/10 bg-branco shadow-sm">
+                  {photo ? <img src={photo} alt={`Foto de ${animal.nome}`} className="h-64 w-full object-cover" loading="lazy" /> : <div aria-hidden="true" className="flex h-64 items-center justify-center bg-laranja-claro text-5xl font-bold text-terracota">{animal.nome.slice(0, 1).toLocaleUpperCase()}</div>}
+                  <div className="space-y-2 p-5">
+                    <h3 className="heading-card">{animal.nome}</h3>
+                    <p className="text-sm font-semibold text-preto/65">{animal.tipo === "CACHORRO" ? "Cachorro" : "Gato"} · {animal.sexo === "MACHO" ? "Macho" : "Fêmea"} · {idade}</p>
+                    <p className="text-sm text-preto/75">{animal.localizacao.bairro}, {animal.localizacao.cidade}/{animal.localizacao.uf}</p>
+                    <p className="line-clamp-3 text-sm leading-relaxed text-preto/70">{animal.descricao}</p>
+                    <a href={contato.whatsappUrl} className="mt-3 block rounded-full bg-terracota px-4 py-3 text-center text-sm font-bold text-white hover:bg-terracota-dark">Tenho interesse em {animal.nome}</a>
+                  </div>
+                </article>;
+              })}
+            </div>
+          </section>}
 
           <div className="mx-auto grid max-w-4xl gap-8 sm:grid-cols-2">
             {filtrados.map((animal) => (

@@ -25,7 +25,7 @@ Sistema de adoção de animais do projeto **Patinhas Unidas**. Este repositório
 │   │   ├── wsgi.py
 │   │   └── asgi.py
 │   ├── common/                 # auth JWT, storage S3, validadores e comandos
-│   ├── usuarios/               # rotas de autenticação; modelos no épico 2
+│   ├── usuarios/               # usuário customizado, autenticação e admin
 │   ├── animais/                # app vazio; modelos no épico 2
 │   ├── adocoes/                # app vazio; modelos no épico 2
 │   └── moderacao/              # app vazio; modelos no épico 2
@@ -48,7 +48,7 @@ Sistema de adoção de animais do projeto **Patinhas Unidas**. Este repositório
 └── README.md
 ```
 
-Os apps `usuarios`, `animais`, `adocoes` e `moderacao` ainda não têm modelos de negócio (épico 2). O app `usuarios` já expõe as rotas de autenticação da PUP-15, e o app `common` concentra a infraestrutura reutilizável:
+Os apps `animais`, `adocoes` e `moderacao` ainda não têm modelos de negócio (épico 2). O app `usuarios` contém o usuário customizado da PUP-20 (login por e-mail, perfis contribuinte/administrador) e as rotas de autenticação; `common` concentra a infraestrutura reutilizável:
 
 | Arquivo | Responsabilidade |
 | --- | --- |
@@ -78,7 +78,7 @@ curl.exe http://localhost:8000/api/v1/health/
 
 1. Abra `http://localhost:5173` (site) e `http://localhost:8000/api/docs/` (API).
 2. Confira a infraestrutura: `docker compose exec backend python manage.py check_infra`.
-3. Crie um usuário para testar o login: `docker compose exec backend python manage.py createsuperuser`.
+3. Crie o administrador para testar o login: `docker compose exec backend python manage.py createsuperuser` (solicita e-mail e nome).
 4. Encerre com `docker compose down` (os volumes são preservados).
 
 O `.env` é opcional nesse caminho: o compose já traz valores de desenvolvimento. Copie os exemplos apenas se precisar sobrescrever algo (veja [Variáveis de ambiente](#variáveis-de-ambiente)).
@@ -177,14 +177,26 @@ python manage.py check
 
 | Rota | Descrição |
 | --- | --- |
-| `POST /api/v1/auth/login/` | Aceita `email` **ou** `username` + `password`. Grava `access` e `refresh` em cookies `HttpOnly` e devolve `csrftoken`. |
+| `POST /api/v1/auth/register/` | Aceita `nome`, `email` e `password`; cria apenas perfil contribuinte, autentica imediatamente e devolve os mesmos cookies do login. |
+| `POST /api/v1/auth/login/` | Aceita `email` + `password`. Grava `access` e `refresh` em cookies `HttpOnly` e devolve `csrftoken`. |
 | `POST /api/v1/auth/refresh/` | Rotaciona o refresh e emite um novo access. Exige o header `X-CSRFToken`. |
 | `POST /api/v1/auth/logout/` | Coloca o refresh na blacklist e remove os cookies. Exige `X-CSRFToken`. |
-| `GET /api/v1/auth/me/` | Retorna o usuário autenticado pelo cookie de acesso. |
+| `GET /api/v1/auth/me/` | Retorna os dados básicos e de contato do usuário autenticado pelo cookie de acesso. |
+| `GET/PATCH /api/v1/users/me/` | Consulta o perfil; permite atualizar nome e telefone. E-mail e perfil são somente leitura. |
+| `GET/POST /api/v1/users/me/enderecos/` | Lista ou adiciona endereços vinculados à conta, identificados por apelido. |
+| `PATCH/DELETE /api/v1/users/me/enderecos/{id}/` | Atualiza ou exclui um endereço próprio; endereços usados por animais não podem ser excluídos. |
+| `GET /api/v1/admin/contribuintes/` | Lista contribuintes em páginas (`page`, `page_size`); somente administradores. |
+| `GET /api/v1/animais/` | Lista animais aprovados; a localização pública contém apenas bairro, cidade e UF. |
+| `GET/POST /api/v1/meus-animais/`, `GET/PATCH /api/v1/meus-animais/{id}/` | Lista, cadastra ou atualiza animais próprios e associa um endereço salvo. |
+| `POST /api/v1/meus-animais/{id}/fotos/` | Envia foto privada do animal (JPEG/PNG/WebP, até 5 MB). |
+
+O frontend consulta a API ViaCEP pelo CEP para preencher logradouro, bairro, cidade e UF, permitindo completar os dados manualmente se a consulta falhar. No painel, a pessoa seleciona um endereço salvo ao cadastrar ou editar um animal. A API mantém rua, número e CEP privados; a localização pública é limitada a bairro, cidade e UF. Os endereços antigos salvos como texto no perfil são preservados pela migração como registros com apelido “Endereço cadastrado”.
 
 - Access de 15 minutos, refresh de 7 dias, com rotação e blacklist (`rest_framework_simplejwt.token_blacklist`).
 - Cookies `HttpOnly`, `SameSite=Lax` e `Secure` quando `JWT_COOKIE_SECURE=true` (forçado em `prod.py`).
 - A autenticação padrão do DRF lê apenas o cookie; o header `Authorization` não é usado.
+- O frontend pode chamar `auth.register({ nome, email, password })` em `src/lib/auth.ts`; o endpoint rejeita e-mail inválido ou duplicado e campos de privilégio administrativo.
+- `common.permissions` fornece `IsAuthenticatedUser`, `HasUserProfile` (configurado por `allowed_profiles`) e `IsResourceOwnerOrAdminReadOnly` (proprietário opera; administrador lê recursos de terceiros). Configure `owner_field` na view se o campo de propriedade não se chamar `usuario`.
 
 ### Armazenamento (PUP-14)
 
@@ -227,7 +239,9 @@ try {
 }
 ```
 
-As rotas do site ficam em `src/lib/routes.ts`; as novas áreas (login, conta e moderação) devem ser adicionadas ali e em `src/App.tsx`.
+As rotas do site ficam em `src/lib/routes.ts`: `/entrar`, `/cadastro`, `/conta/perfil`, `/admin/contribuintes` e os caminhos de cadastro/edição de animais. O `AuthProvider` restaura a sessão ao abrir o site e `RequireAuth` protege as áreas privadas.
+
+O formulário de animais (`/minha-conta/animais/novo` e `/minha-conta/animais/:id/editar`) envia os dados a `/meus-animais/` e a foto a `/meus-animais/{id}/fotos/`. É necessário selecionar um endereço salvo na própria conta. A vitrine carrega animais aprovados de `/animais/`; rua, número e CEP permanecem privados e somente bairro, cidade e UF aparecem na localização.
 
 ## Variáveis de ambiente
 

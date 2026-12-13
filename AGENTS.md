@@ -12,7 +12,7 @@ Guia do monorepo **Patinhas Unidas** para pessoas e agentes de código.
 
 Monorepo com dois projetos e a documentação do sistema de adoção:
 
-- `frontend/` — site institucional: React 19 + Vite 8 + TypeScript + Tailwind CSS v4 + React Router. Conteúdo estático, sem CMS.
+- `frontend/` — site institucional: React 19 + Vite 8 + TypeScript + Tailwind CSS v4 + React Router + Lucide React. Conteúdo editorial estático, sem CMS; animais aprovados também vêm da API.
 - `backend/` — API: Django 5.2 + Django REST Framework (views baseadas em `APIView`), JWT em cookie `HttpOnly` (PUP-15), storage S3 privado (PUP-14) e OpenAPI (PUP-17).
 - `docs/` — requisitos, regras de negócio, modelagem e decisões técnicas (documentos 01–04).
 
@@ -34,8 +34,8 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 │   │   ├── wsgi.py
 │   │   └── asgi.py
 │   ├── common/                 # auth JWT, storage S3, validadores e comandos
-│   ├── usuarios/               # rotas de autenticação; modelos no épico 2
-│   ├── animais/                # esqueleto; modelos no épico 2
+│   ├── usuarios/               # usuário customizado, autenticação e admin
+│   ├── animais/                # cadastro/edição de animais, endereços vinculados e fotos
 │   ├── adocoes/                # esqueleto; modelos no épico 2
 │   └── moderacao/              # esqueleto; modelos no épico 2
 ├── frontend/
@@ -70,9 +70,10 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 - PUP-14: `django-storages`, bucket privado, chave de upload e URLs pré-assinadas.
 - PUP-17: OpenAPI com `drf-spectacular` em `/api/schema/`, `/api/docs/` e `/api/redoc/`.
 - PUP-18: cliente HTTP do frontend (`src/lib/api.ts` e `src/lib/auth.ts`) com `credentials: "include"`, `VITE_API_URL`, CSRF, refresh automático e rotas centralizadas em `src/lib/routes.ts`.
+- PUP-28/29/31: cadastro público, consulta/edição do próprio perfil (`/api/v1/users/me/`) e listagem paginada de contribuintes para administrador (`/api/v1/admin/contribuintes/`).
 - PUP-19: `npm run check`, healthcheck do backend no compose e passo a passo de execução no `README.md`.
 
-Os modelos de negócio dos apps (`usuarios`, `animais`, `adocoes`, `moderacao`) entram no épico 2, não aqui.
+Os modelos de negócio dos apps `adocoes` e `moderacao` entram no épico 2. `usuarios.User` é o modelo customizado da PUP-20: login por e-mail, perfil contribuinte/administrador e telefone opcional. Endereços ficam na tabela `usuarios.Endereco`, vinculada à conta e com apelido; o campo antigo `User.endereco` é legado e não deve ser usado em novas telas. O app `animais` possui os modelos/endpoints mínimos de cadastro, edição e foto necessários ao painel; cada animal referencia um endereço salvo e as respostas de localização contêm apenas bairro, cidade e UF.
 
 ## Ambiente Docker
 
@@ -122,14 +123,21 @@ python manage.py check
 - O banco é sempre PostgreSQL: `POSTGRES_*` com padrão `localhost:5432` fora do Docker e `db:5432` no compose.
 - `config.settings.dev` é o padrão do `manage.py`; `config.settings.prod` é usado por WSGI/ASGI e recusa o `SECRET_KEY` de desenvolvimento.
 - Rotas de infraestrutura: `/admin/`, `/api/v1/`, `/api/v1/health/`, `/api/schema/`, `/api/docs/` e `/api/redoc/`.
-- Rotas de autenticação: `POST /api/v1/auth/login/`, `POST /api/v1/auth/refresh/`, `POST /api/v1/auth/logout/` e `GET /api/v1/auth/me/`.
+- Rotas de autenticação: `POST /api/v1/auth/register/` (nome, e-mail e senha; cria contribuinte e autentica), `POST /api/v1/auth/login/` (e-mail e senha), `POST /api/v1/auth/refresh/`, `POST /api/v1/auth/logout/` e `GET /api/v1/auth/me/`.
+- Rotas de usuários: `GET/PATCH /api/v1/users/me/` (nome e telefone editáveis; e-mail e perfil somente leitura), `GET/POST /api/v1/users/me/enderecos/` e `PATCH/DELETE /api/v1/users/me/enderecos/{id}/` (endereços da própria conta; ViaCEP é usado pelo frontend), além de `GET /api/v1/admin/contribuintes/?page=1&page_size=20` (somente administrador, máximo de 100 por página).
+- Rotas de animais do painel: `GET/POST /api/v1/meus-animais/`, `GET/PATCH /api/v1/meus-animais/{id}/` e `POST /api/v1/meus-animais/{id}/fotos/`. A criação e edição exigem um endereço pertencente à conta responsável; a localização exposta contém somente bairro, cidade e UF.
+- Vitrine pública: `GET /api/v1/animais/` lista somente animais aprovados e retorna apenas bairro, cidade e UF em `localizacao`; endereço completo e dados do responsável não são serializados.
 - Comandos do backend: `python manage.py ensure_bucket`, `python manage.py check_infra`, `python manage.py storage_smoke_test`, `python manage.py test` e `python manage.py spectacular --file schema.yml --validate`.
 
 ## Frontend e API (PUP-18)
 
-- **Cliente único:** use `src/lib/api.ts` (`apiRequest` ou `api.get/post/put/patch/delete`). Ele lê `VITE_API_URL`, envia `credentials: "include"`, adiciona `X-CSRFToken` em métodos de escrita, tenta `POST /auth/refresh/` uma vez em `401` e normaliza erros em `ApiError` (`status`, `message`, `fieldErrors`). Não chame `fetch` diretamente.
-- **Autenticação:** `src/lib/auth.ts` expõe `auth.login`, `auth.refresh`, `auth.logout` e `auth.me` com os tipos de `AuthUser`.
-- **Rotas:** `src/lib/routes.ts` centraliza os caminhos atuais; novas áreas devem ser adicionadas ali e em `src/App.tsx`.
+- **Cliente único:** use `src/lib/api.ts` (`apiRequest` ou `api.get/post/put/patch/delete`). Ele lê `VITE_API_URL`, envia `credentials: "include"`, adiciona `X-CSRFToken` em métodos de escrita, tenta `POST /auth/refresh/` uma vez em `401` e normaliza erros em `ApiError` (`status`, `message`, `fieldErrors`). A exceção de chamada externa é o serviço ViaCEP encapsulado em `src/lib/viacep.ts`.
+- **Autenticação:** `src/lib/auth.ts` expõe `auth.register`, `auth.login`, `auth.refresh`, `auth.logout`, `auth.me`, operações de perfil/endereço e listagem de contribuintes; `AuthUser` inclui nome, e-mail, perfil, telefone e `tem_endereco`. O cadastro público sempre cria perfil contribuinte e autentica por cookies.
+- **Sessão e áreas autenticadas:** `AuthProvider` restaura `/auth/me/` ao abrir o site; `RequireAuth` protege perfil e cadastro/edição de animal, e restringe a lista de contribuintes ao perfil administrador. O estado do usuário é atualizado após login, cadastro e logout.
+- **Perfil e endereços:** `auth.profile`/`auth.updateProfile` usam `/users/me/`; `auth.addresses`, `auth.createAddress`, `auth.updateAddress` e `auth.deleteAddress` gerenciam `/users/me/enderecos/`. A tabela separada aceita vários endereços identificados por apelido. `frontend/src/lib/viacep.ts` consulta o ViaCEP e oferece preenchimento manual se a consulta falhar. O painel mantém um aviso enquanto `tem_endereco` for falso.
+- **Animais:** o formulário usa os endpoints autenticados `/meus-animais/` e `/meus-animais/{id}/fotos/`; a localização é vinculada a um endereço da própria conta. Não exponha logradouro, número ou CEP nas respostas de localização; retorne bairro, cidade e UF.
+- **Painel da conta:** após login, contribuintes acessam `/conta/perfil`, `/conta/perfil/editar`, `/minha-conta/animais/novo` e `/minha-conta/animais/:id/editar` dentro do painel autenticado com sidebar, ícones Lucide e sair no rodapé; o cabeçalho e o rodapé públicos ficam ocultos. Se a conta não tiver endereço salvo, o painel mostra um aviso com link para adicioná-lo. A edição do perfil gerencia vários endereços com apelido; no cadastro/edição de animal, a pessoa seleciona um endereço salvo e a interface informa que somente bairro/cidade/UF serão públicos. Em telas abaixo de `lg`, a sidebar fica recolhida e abre como drawer sobreposto pelo botão de menu, que permanece no fluxo acima do conteúdo para não cobrir títulos; drawer desliza da esquerda para a direita ao abrir e da direita para a esquerda ao fechar, com transição suave ease-in-out de 400 ms e fade do backdrop, respeitando preferência por movimento reduzido. Fecha por botão, Escape ou navegação. Em desktop permanece como coluna fixa. Administradores seguem para `/admin`, onde as rotas `/admin/contribuintes`, `/admin/perfil`, `/admin/perfil/editar`, `/admin/animais/novo` e `/admin/animais/:id/editar` usam o mesmo layout. O perfil exibe os dados da conta em formato social e abre formulário separado para edição. A tela de usuários oferece busca local por nome/e-mail/telefone na página carregada e tabela paginada, sem exibir contagem de usuários; a API entrega 20 registros por página por padrão.
+- **Rotas:** `src/lib/routes.ts` centraliza `/entrar`, `/cadastro`, `/conta/perfil`, `/conta/perfil/editar`, `/admin/contribuintes`, `/admin/perfil`, `/admin/perfil/editar`, `/minha-conta/animais/novo` e `/minha-conta/animais/:id/editar`; os destinos de login e do botão “Minha conta” variam conforme o perfil da pessoa.
 - **Env:** `VITE_API_URL` (sem barra final) é a única variável do frontend; em produção use `/api/v1` porque frontend e API ficam na mesma origem.
 
 ## Convenção visual do frontend
@@ -152,6 +160,7 @@ python manage.py check
 - **Cookies:** `access` (path `/api/v1/`), `refresh` (path `/api/v1/auth/`) e `csrftoken`. Todos são `HttpOnly`, exceto o CSRF; `Secure` é forçado em produção e `SameSite=Lax`.
 - **CSRF:** `CookieJWTAuthentication` usa `enforce_csrf` em métodos de escrita autenticados; `refresh` e `logout` também exigem `X-CSRFToken`. O login é isento (ainda não há cookie).
 - **Permissões:** o padrão do DRF é `IsAuthenticated`; rotas públicas precisam declarar `AllowAny` (ou `permission_classes = []`).
+- **Permissões reutilizáveis:** `common.permissions.IsAuthenticatedUser` exige sessão; `HasUserProfile` usa `allowed_profiles` na view; `IsResourceOwnerOrAdminReadOnly` permite operação ao proprietário (campo padrão `usuario`, configurável por `owner_field`) e somente leitura a administradores em recursos alheios. Cookie JWT anuncia challenge para que rotas protegidas sem sessão retornem `401`.
 - **Storage:** `common.storage.PrivateMediaStorage` (bucket privado, sem URL pública). Use `presigned_url(key)` para leitura, `animal_photo_upload_to` para a chave `animais/{animal_id}/{uuid}.{ext}` e `validate_image_file` para JPEG/PNG/WebP até 5 MB.
 - **Storage no Docker:** o endpoint interno é `storage:9000`; `S3_PUBLIC_ENDPOINT_URL` (`http://localhost:9000`) é usado para assinar URLs que o navegador consegue abrir.
 - **OpenAPI:** `drf-spectacular` gera o schema das rotas; novas views baseadas em `APIView` devem usar `@extend_schema` (request, responses e tags).

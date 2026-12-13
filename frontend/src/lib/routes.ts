@@ -13,10 +13,22 @@ export const routes = {
   donation: "/doacao",
   volunteer: "/voluntariado",
   reports: "/denuncias",
+  login: "/entrar",
+  register: "/cadastro",
+  profile: "/conta/perfil",
+  editProfile: "/conta/perfil/editar",
+  adminHome: "/admin",
+  contributors: "/admin/contribuintes",
+  adminProfile: "/admin/perfil",
+  adminEditProfile: "/admin/perfil/editar",
+  adminNewAnimal: "/admin/animais/novo",
+  newAnimal: "/minha-conta/animais/novo",
 } as const;
 
 /** Padrões usados nas definições de `<Route>` do React Router. */
 export const routePatterns = {
   animal: "/animal/:id",
   adopt: "/animal/:id/adotar",
+  editAnimal: "/minha-conta/animais/:id/editar",
+  adminEditAnimal: "/admin/animais/:id/editar",
 } as const;

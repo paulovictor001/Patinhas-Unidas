@@ -172,6 +172,7 @@ Medidas adicionais, adotadas por serem práticas básicas:
 | Autenticação | `POST /auth/register` | Visitante | RF-001 |
 | Autenticação | `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout` | Usuários cadastrados | RF-002 |
 | Perfil | `GET /users/me`, `PATCH /users/me` | Contribuinte / Administrador | RF-003, RF-004 |
+| Endereços | `GET` e `POST /users/me/enderecos`, `PATCH` e `DELETE /users/me/enderecos/{id}` | Contribuinte / Administrador (própria conta) | Perfil / locais dos animais |
 | Área pública | `GET /animais`, `GET /animais/{id}` | Qualquer pessoa | RF-018 a RF-022 |
 | Solicitação | `POST /animais/{id}/solicitacoes` | Qualquer pessoa | RF-024 a RF-027 |
 | Consulta | `POST /protocolos/consulta` | Qualquer pessoa | RF-029 a RF-031 |

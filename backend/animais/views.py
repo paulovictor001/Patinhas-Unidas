@@ -1,0 +1,61 @@
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.exceptions import NotFound
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import Animal
+from .serializers import AnimalPublicoSerializer, AnimalSerializer, FotoAnimalSerializer, FotoAnimalUploadSerializer
+
+
+class MeusAnimaisView(APIView):
+    def get(self, request):
+        return Response(AnimalSerializer(request.user.animais.select_related('endereco').all(), many=True, context={'request': request}).data)
+
+    @extend_schema(tags=['Animais'], summary='Cadastra um animal e associa um endereço salvo', request=AnimalSerializer, responses={201: AnimalSerializer})
+    def post(self, request):
+        serializer = AnimalSerializer(data=request.data, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        animal = serializer.save()
+        return Response(AnimalSerializer(animal, context={'request': request}).data, status=status.HTTP_201_CREATED)
+
+
+class AnimaisPublicosView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(tags=['Animais'], summary='Lista animais aprovados sem expor endereço completo', responses=AnimalPublicoSerializer(many=True), auth=[])
+    def get(self, request):
+        animais = Animal.objects.filter(status_cadastro=Animal.Status.APROVADO).select_related('endereco').prefetch_related('fotos')
+        return Response(AnimalPublicoSerializer(animais, many=True).data)
+
+
+class MeuAnimalDetailView(APIView):
+    def get_object(self, request, pk):
+        try:
+            return request.user.animais.select_related('endereco').get(pk=pk)
+        except Animal.DoesNotExist as exc:
+            raise NotFound('Animal não encontrado.') from exc
+
+    def get(self, request, pk):
+        return Response(AnimalSerializer(self.get_object(request, pk), context={'request': request}).data)
+
+    @extend_schema(tags=['Animais'], summary='Atualiza um animal próprio e seu endereço', request=AnimalSerializer, responses=AnimalSerializer)
+    def patch(self, request, pk):
+        animal = self.get_object(request, pk)
+        serializer = AnimalSerializer(animal, data=request.data, partial=True, context={'request': request})
+        serializer.is_valid(raise_exception=True)
+        return Response(AnimalSerializer(serializer.save(), context={'request': request}).data)
+
+
+class FotoMeuAnimalView(APIView):
+    @extend_schema(tags=['Animais'], summary='Envia uma foto privada JPEG, PNG ou WebP de até 5 MB', request=FotoAnimalUploadSerializer, responses={201: FotoAnimalSerializer})
+    def post(self, request, pk):
+        try:
+            animal = request.user.animais.get(pk=pk)
+        except Animal.DoesNotExist as exc:
+            raise NotFound('Animal não encontrado.') from exc
+        upload = FotoAnimalUploadSerializer(data=request.data)
+        upload.is_valid(raise_exception=True)
+        foto = upload.save(animal=animal)
+        return Response(FotoAnimalSerializer(foto).data, status=status.HTTP_201_CREATED)
