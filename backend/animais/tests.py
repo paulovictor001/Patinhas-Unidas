@@ -1,9 +1,125 @@
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from rest_framework.test import APIClient
 
 from animais.models import AnaliseCadastroAnimal, Animal, FotoAnimal
 from usuarios.models import Endereco, User
+
+
+class MeusAnimaisApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.responsavel = User.objects.create_user(
+            email='responsavel-api@example.com',
+            nome='Responsável',
+            password='SenhaSegura123!',
+        )
+        self.outro_responsavel = User.objects.create_user(
+            email='outro-responsavel-api@example.com',
+            nome='Outra pessoa',
+            password='SenhaSegura123!',
+        )
+        self.endereco = self.criar_endereco(self.responsavel, 'Casa')
+        self.outro_endereco = self.criar_endereco(self.outro_responsavel, 'Outro endereço')
+        self.client.force_authenticate(user=self.responsavel)
+
+    def criar_endereco(self, usuario, apelido):
+        return Endereco.objects.create(
+            usuario=usuario,
+            apelido=apelido,
+            cep='01001000',
+            logradouro='Rua das Flores',
+            numero='123',
+            bairro='Centro',
+            cidade='São Paulo',
+            uf='SP',
+        )
+
+    def payload_animal(self, endereco_id):
+        return {
+            'nome': 'Luna',
+            'tipo': Animal.Tipo.CACHORRO,
+            'sexo': Animal.Sexo.FEMEA,
+            'idade_anos': 2,
+            'idade_meses': 3,
+            'personalidade': 'Carinhosa',
+            'condicoes_fisicas': 'Saudável',
+            'doencas': '',
+            'vermifugado': True,
+            'castrado': False,
+            'quantidade_disponivel': 1,
+            'descricao': 'Procura um lar.',
+            'endereco_id': endereco_id,
+        }
+
+    def criar_animal(self, responsavel, endereco, nome='Thor'):
+        return Animal.objects.create(
+            responsavel=responsavel,
+            endereco=endereco,
+            nome=nome,
+            sexo=Animal.Sexo.MACHO,
+            personalidade='Brincalhão',
+            condicoes_fisicas='Saudável',
+            descricao='Animal de teste.',
+        )
+
+    def test_post_assigns_authenticated_user_as_owner(self):
+        response = self.client.post(
+            '/api/v1/meus-animais/',
+            self.payload_animal(self.endereco.pk),
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 201)
+        animal = Animal.objects.get(pk=response.data['id'])
+        self.assertEqual(animal.responsavel, self.responsavel)
+        self.assertEqual(animal.endereco, self.endereco)
+
+    def test_list_and_detail_only_expose_animals_owned_by_authenticated_user(self):
+        own_animal = self.criar_animal(self.responsavel, self.endereco, 'Luna')
+        other_animal = self.criar_animal(self.outro_responsavel, self.outro_endereco)
+
+        response = self.client.get('/api/v1/meus-animais/')
+        other_detail = self.client.get(f'/api/v1/meus-animais/{other_animal.pk}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item['id'] for item in response.data], [own_animal.pk])
+        self.assertEqual(other_detail.status_code, 404)
+
+    def test_patch_updates_own_animal_without_changing_its_owner(self):
+        animal = self.criar_animal(self.responsavel, self.endereco)
+
+        response = self.client.patch(
+            f'/api/v1/meus-animais/{animal.pk}/',
+            {'nome': 'Luna atualizada'},
+            format='json',
+        )
+
+        animal.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(animal.nome, 'Luna atualizada')
+        self.assertEqual(animal.responsavel, self.responsavel)
+
+    def test_cannot_edit_another_users_animal_or_use_their_address(self):
+        other_animal = self.criar_animal(self.outro_responsavel, self.outro_endereco)
+
+        patch_response = self.client.patch(
+            f'/api/v1/meus-animais/{other_animal.pk}/',
+            {'nome': 'Alterado indevidamente'},
+            format='json',
+        )
+        create_response = self.client.post(
+            '/api/v1/meus-animais/',
+            self.payload_animal(self.outro_endereco.pk),
+            format='json',
+        )
+
+        other_animal.refresh_from_db()
+        self.assertEqual(patch_response.status_code, 404)
+        self.assertEqual(other_animal.nome, 'Thor')
+        self.assertEqual(create_response.status_code, 400)
+        self.assertIn('endereco_id', create_response.data)
 
 
 class AnimalIntegrityTests(TestCase):
