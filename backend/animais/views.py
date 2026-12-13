@@ -6,8 +6,12 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from common.permissions import HasUserProfile
+from usuarios.models import User
+
 from .models import Animal
 from .serializers import (
+    AnimalAdminSerializer,
     AnimalPublicoSerializer,
     AnimalRetiradaSerializer,
     AnimalSerializer,
@@ -38,6 +42,26 @@ class AnimaisPublicosView(APIView):
             status_publicacao=Animal.StatusPublicacao.PUBLICADO,
         ).select_related('endereco').prefetch_related('fotos')
         return Response(AnimalPublicoSerializer(animais, many=True).data)
+
+
+class AnimaisContribuinteAdminView(APIView):
+    permission_classes = [HasUserProfile]
+    allowed_profiles = (User.Perfil.ADMINISTRADOR,)
+
+    @extend_schema(
+        tags=['Administração'],
+        summary='Consulta os animais de um contribuinte sem permitir alterações',
+        responses=AnimalAdminSerializer(many=True),
+    )
+    def get(self, request, contributor_id):
+        if not User.objects.filter(
+            pk=contributor_id,
+            perfil=User.Perfil.CONTRIBUINTE,
+        ).exists():
+            raise NotFound('Contribuinte não encontrado.')
+
+        animais = Animal.objects.filter(responsavel_id=contributor_id).select_related('endereco')
+        return Response(AnimalAdminSerializer(animais, many=True).data)
 
 
 class MeuAnimalDetailView(APIView):

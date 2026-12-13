@@ -167,6 +167,100 @@ class MeusAnimaisApiTests(TestCase):
         self.assertEqual([item['id'] for item in response.data], [published.pk])
 
 
+class AnimaisContribuinteAdminApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = User.objects.create_user(
+            email='admin-lista-animais@example.com',
+            nome='Admin',
+            password='SenhaSegura123!',
+            perfil=User.Perfil.ADMINISTRADOR,
+        )
+        self.contribuinte = User.objects.create_user(
+            email='contribuinte-consulta@example.com',
+            nome='Contribuinte',
+            password='SenhaSegura123!',
+        )
+        outro_contribuinte = User.objects.create_user(
+            email='outro-contribuinte-consulta@example.com',
+            nome='Outra pessoa',
+            password='SenhaSegura123!',
+        )
+        self.animal = self.criar_animal(self.contribuinte, 'Luna')
+        self.criar_animal(self.contribuinte, 'Bento')
+        self.criar_animal(outro_contribuinte, 'Thor')
+
+    def criar_animal(self, responsavel, nome):
+        endereco = Endereco.objects.create(
+            usuario=responsavel,
+            apelido='Casa',
+            cep='01001000',
+            logradouro='Rua das Flores',
+            numero='123',
+            bairro='Centro',
+            cidade='São Paulo',
+            uf='SP',
+        )
+        return Animal.objects.create(
+            responsavel=responsavel,
+            endereco=endereco,
+            nome=nome,
+            sexo=Animal.Sexo.FEMEA,
+            personalidade='Carinhosa',
+            condicoes_fisicas='Saudável',
+            descricao='Animal de teste.',
+        )
+
+    def test_administrator_reads_only_requested_contributors_animals(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(
+            f'/api/v1/admin/contribuintes/{self.contribuinte.pk}/animais/',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 2)
+        self.assertIn(self.animal.pk, [item['id'] for item in response.data])
+        self.assertEqual(response.data[0]['status_cadastro'], Animal.Status.AGUARDANDO_APROVACAO)
+        self.assertEqual(response.data[0]['localizacao'], {
+            'bairro': 'Centro',
+            'cidade': 'São Paulo',
+            'uf': 'SP',
+        })
+        self.assertNotIn('logradouro', response.data[0]['localizacao'])
+
+        write_response = self.client.post(
+            f'/api/v1/admin/contribuintes/{self.contribuinte.pk}/animais/',
+            {},
+            format='json',
+        )
+        self.assertEqual(write_response.status_code, 405)
+
+    def test_contributor_cannot_read_admin_contributor_animals_endpoint(self):
+        self.client.force_authenticate(user=self.contribuinte)
+
+        response = self.client.get(
+            f'/api/v1/admin/contribuintes/{self.contribuinte.pk}/animais/',
+        )
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_unknown_or_non_contributor_id_returns_404(self):
+        self.client.force_authenticate(user=self.admin)
+        administrator = User.objects.create_user(
+            email='admin-alvo@example.com',
+            nome='Outro admin',
+            password='SenhaSegura123!',
+            perfil=User.Perfil.ADMINISTRADOR,
+        )
+
+        response = self.client.get(
+            f'/api/v1/admin/contribuintes/{administrator.pk}/animais/',
+        )
+
+        self.assertEqual(response.status_code, 404)
+
+
 class FotoAnimalUploadApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()

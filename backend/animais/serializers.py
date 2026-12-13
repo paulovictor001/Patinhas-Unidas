@@ -75,6 +75,27 @@ class AnimalPublicoSerializer(serializers.ModelSerializer):
         return [presigned_url(foto.arquivo_url.name) for foto in animal.fotos.all()]
 
 
+class AnimalAdminSerializer(serializers.ModelSerializer):
+    localizacao = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Animal
+        fields = (
+            'id', 'nome', 'tipo', 'sexo', 'idade_anos', 'idade_meses',
+            'personalidade', 'condicoes_fisicas', 'doencas', 'vermifugado',
+            'castrado', 'quantidade_disponivel', 'descricao', 'localizacao',
+            'status_cadastro', 'status_publicacao', 'criado_em', 'atualizado_em',
+        )
+        read_only_fields = fields
+
+    def get_localizacao(self, animal):
+        return {
+            'bairro': animal.endereco.bairro,
+            'cidade': animal.endereco.cidade,
+            'uf': animal.endereco.uf,
+        }
+
+
 class FotoAnimalSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
     criada_em = serializers.DateTimeField(source='criado_em', read_only=True)
