@@ -94,16 +94,17 @@ usuário responsável.
 | `quantidade_disponivel` | Inteiro | A validar | Quantidade informada no cadastro; regra para ninhadas/grupos pendente. |
 | `descricao` | Texto | Sim | Descrição resumida do animal. |
 | `endereco_id` | Inteiro | Sim | FK para `enderecos.id`; o endereço completo fica privado. A localização pública exibe somente bairro, cidade e UF. |
-| `status_cadastro` | Enum / Texto | Sim | Proposta: `AGUARDANDO_APROVACAO`, `APROVADO`, `REJEITADO`. |
-| `status_publicacao` | Enum / Texto | Sim | Proposta: `PUBLICADO`, `OCULTO`, `REMOVIDO`, `ADOTADO`. |
+| `status_cadastro` | Enum / Texto | Sim | `AGUARDANDO_APROVACAO`, `APROVADO` ou `REJEITADO`; padrão `AGUARDANDO_APROVACAO`. |
+| `status_publicacao` | Enum / Texto | Sim | `PUBLICADO`, `OCULTO`, `REMOVIDO` ou `ADOTADO`; padrão `OCULTO`. |
 | `criado_em` | Data/hora | Sim | Data de cadastro. |
 | `atualizado_em` | Data/hora | Sim | Data da última atualização. |
 
 **Observações:** - `responsavel_id` deverá ser preenchido
 automaticamente com o usuário autenticado. - A publicação direta
-aplica-se aos animais cadastrados por administradores. - Os estados
-propostos devem ser validados com a OMG antes da implementação. - A
-estrutura de quantidade depende da decisão sobre ninhadas e grupos.
+aplica-se aos animais cadastrados por administradores. - A publicação
+começa oculta e só fica pública quando o fluxo de aprovação/liberação
+alterar o estado. - A estrutura de quantidade depende da decisão sobre
+ninhadas e grupos.
 
 ### 3.3 Tabela `fotos_animais`
 
