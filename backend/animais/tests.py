@@ -168,6 +168,48 @@ class MeusAnimaisApiTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual([item['id'] for item in response.data], [published.pk])
 
+    @patch('animais.serializers.presigned_url', return_value='https://storage.test/foto')
+    def test_owner_flow_create_edit_upload_and_withdraw(self, _presigned_url):
+        create_response = self.client.post(
+            '/api/v1/meus-animais/',
+            self.payload_animal(self.endereco.pk),
+            format='json',
+        )
+        animal_id = create_response.data['id']
+        edit_response = self.client.patch(
+            f'/api/v1/meus-animais/{animal_id}/',
+            {'nome': 'Luna atualizada'},
+            format='json',
+        )
+
+        storage = FotoAnimal._meta.get_field('arquivo_url').storage
+        with patch.object(storage, 'save', side_effect=lambda name, content, max_length=None: name):
+            photo_response = self.client.post(
+                f'/api/v1/meus-animais/{animal_id}/fotos/',
+                {'foto': SimpleUploadedFile('luna.jpg', b'foto', content_type='image/jpeg')},
+                format='multipart',
+            )
+
+        Animal.objects.filter(pk=animal_id).update(
+            status_cadastro=Animal.Status.APROVADO,
+            status_publicacao=Animal.StatusPublicacao.PUBLICADO,
+        )
+        visible_response = self.client.get('/api/v1/animais/')
+        withdraw_response = self.client.post(f'/api/v1/meus-animais/{animal_id}/retirar/')
+        hidden_response = self.client.get('/api/v1/animais/')
+
+        animal = Animal.objects.get(pk=animal_id)
+        self.assertEqual(create_response.status_code, 201)
+        self.assertEqual(edit_response.status_code, 200)
+        self.assertEqual(photo_response.status_code, 201)
+        self.assertEqual(edit_response.data['nome'], 'Luna atualizada')
+        self.assertEqual(animal.responsavel, self.responsavel)
+        self.assertEqual(animal.fotos.count(), 1)
+        self.assertIn(animal_id, [item['id'] for item in visible_response.data])
+        self.assertEqual(withdraw_response.data['status_publicacao'], Animal.StatusPublicacao.ADOTADO)
+        self.assertTrue(Animal.objects.filter(pk=animal_id).exists())
+        self.assertNotIn(animal_id, [item['id'] for item in hidden_response.data])
+
 
 class AnimaisContribuinteAdminApiTests(TestCase):
     def setUp(self):
