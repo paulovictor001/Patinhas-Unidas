@@ -96,3 +96,8 @@ class FotoAnimalUploadSerializer(serializers.ModelSerializer):
     class Meta:
         model = FotoAnimal
         fields = ('foto', 'ordem', 'principal')
+
+
+class AnimalRetiradaSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    status_publicacao = serializers.ChoiceField(choices=Animal.StatusPublicacao.choices)

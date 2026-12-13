@@ -1,5 +1,5 @@
-from drf_spectacular.utils import extend_schema
 from django.db import transaction
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
@@ -7,7 +7,13 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import Animal
-from .serializers import AnimalPublicoSerializer, AnimalSerializer, FotoAnimalSerializer, FotoAnimalUploadSerializer
+from .serializers import (
+    AnimalPublicoSerializer,
+    AnimalRetiradaSerializer,
+    AnimalSerializer,
+    FotoAnimalSerializer,
+    FotoAnimalUploadSerializer,
+)
 
 
 class MeusAnimaisView(APIView):
@@ -27,7 +33,10 @@ class AnimaisPublicosView(APIView):
 
     @extend_schema(tags=['Animais'], summary='Lista animais aprovados sem expor endereço completo', responses=AnimalPublicoSerializer(many=True), auth=[])
     def get(self, request):
-        animais = Animal.objects.filter(status_cadastro=Animal.Status.APROVADO).select_related('endereco').prefetch_related('fotos')
+        animais = Animal.objects.filter(
+            status_cadastro=Animal.Status.APROVADO,
+            status_publicacao=Animal.StatusPublicacao.PUBLICADO,
+        ).select_related('endereco').prefetch_related('fotos')
         return Response(AnimalPublicoSerializer(animais, many=True).data)
 
 
@@ -47,6 +56,24 @@ class MeuAnimalDetailView(APIView):
         serializer = AnimalSerializer(animal, data=request.data, partial=True, context={'request': request})
         serializer.is_valid(raise_exception=True)
         return Response(AnimalSerializer(serializer.save(), context={'request': request}).data)
+
+
+class RetirarMeuAnimalView(APIView):
+    @extend_schema(
+        tags=['Animais'],
+        summary='Marca como adotado um animal próprio e o retira da vitrine',
+        request=None,
+        responses={200: AnimalRetiradaSerializer},
+    )
+    def post(self, request, pk):
+        try:
+            animal = request.user.animais.get(pk=pk)
+        except Animal.DoesNotExist as exc:
+            raise NotFound('Animal não encontrado.') from exc
+
+        animal.status_publicacao = Animal.StatusPublicacao.ADOTADO
+        animal.save(update_fields=['status_publicacao', 'atualizado_em'])
+        return Response({'id': animal.pk, 'status_publicacao': animal.status_publicacao})
 
 
 class FotoMeuAnimalView(APIView):

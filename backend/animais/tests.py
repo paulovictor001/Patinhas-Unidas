@@ -124,6 +124,48 @@ class MeusAnimaisApiTests(TestCase):
         self.assertEqual(create_response.status_code, 400)
         self.assertIn('endereco_id', create_response.data)
 
+    def test_withdraw_marks_owned_animal_as_adopted_and_hides_it_publicly(self):
+        animal = self.criar_animal(self.responsavel, self.endereco)
+        animal.status_cadastro = Animal.Status.APROVADO
+        animal.status_publicacao = Animal.StatusPublicacao.PUBLICADO
+        animal.save(update_fields=['status_cadastro', 'status_publicacao', 'atualizado_em'])
+
+        response = self.client.post(f'/api/v1/meus-animais/{animal.pk}/retirar/')
+        public_response = self.client.get('/api/v1/animais/')
+
+        animal.refresh_from_db()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['status_publicacao'], Animal.StatusPublicacao.ADOTADO)
+        self.assertTrue(Animal.objects.filter(pk=animal.pk).exists())
+        self.assertEqual(public_response.status_code, 200)
+        self.assertNotIn(animal.pk, [item['id'] for item in public_response.data])
+
+    def test_cannot_withdraw_another_users_animal(self):
+        animal = self.criar_animal(self.outro_responsavel, self.outro_endereco)
+
+        response = self.client.post(f'/api/v1/meus-animais/{animal.pk}/retirar/')
+
+        animal.refresh_from_db()
+        self.assertEqual(response.status_code, 404)
+        self.assertNotEqual(animal.status_publicacao, Animal.StatusPublicacao.ADOTADO)
+
+    def test_public_list_only_returns_approved_and_published_animals(self):
+        published = self.criar_animal(self.responsavel, self.endereco, 'Publicado')
+        published.status_cadastro = Animal.Status.APROVADO
+        published.status_publicacao = Animal.StatusPublicacao.PUBLICADO
+        published.save(update_fields=['status_cadastro', 'status_publicacao', 'atualizado_em'])
+        hidden = self.criar_animal(self.responsavel, self.endereco, 'Oculto')
+        hidden.status_cadastro = Animal.Status.APROVADO
+        hidden.save(update_fields=['status_cadastro', 'atualizado_em'])
+        pending = self.criar_animal(self.responsavel, self.endereco, 'Pendente')
+        pending.status_publicacao = Animal.StatusPublicacao.PUBLICADO
+        pending.save(update_fields=['status_publicacao', 'atualizado_em'])
+
+        response = self.client.get('/api/v1/animais/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([item['id'] for item in response.data], [published.pk])
+
 
 class FotoAnimalUploadApiTests(TestCase):
     def setUp(self):
