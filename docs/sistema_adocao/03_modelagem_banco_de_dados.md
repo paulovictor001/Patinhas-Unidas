@@ -185,6 +185,10 @@ moderação.
 | `justificativa` | Texto | Sim | Motivo da moderação. |
 | `realizado_em` | Data/hora | Sim | Data/hora da ação. |
 
+O modelo `ModeracaoAnimal` mantém histórico de ocultações e remoções. As
+referências ao animal e ao administrador são protegidas contra exclusão;
+a validação exige perfil administrador e justificativa não vazia.
+
 ------------------------------------------------------------------------
 
 ## 4. Diagrama entidade-relacionamento
