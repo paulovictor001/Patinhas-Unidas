@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from common.storage import presigned_url
+from common.validators import validate_image_file
 from usuarios.models import Endereco
 
 from .models import Animal, FotoAnimal
@@ -88,8 +89,10 @@ class FotoAnimalSerializer(serializers.ModelSerializer):
 
 
 class FotoAnimalUploadSerializer(serializers.ModelSerializer):
-    foto = serializers.FileField(source='arquivo_url')
+    foto = serializers.FileField(source='arquivo_url', validators=[validate_image_file])
+    ordem = serializers.IntegerField(min_value=0, max_value=65535, required=False, default=0)
+    principal = serializers.BooleanField(required=False, default=False)
 
     class Meta:
         model = FotoAnimal
-        fields = ('foto',)
+        fields = ('foto', 'ordem', 'principal')

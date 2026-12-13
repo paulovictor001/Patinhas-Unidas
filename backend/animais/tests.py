@@ -1,4 +1,7 @@
+from unittest.mock import patch
+
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from rest_framework.test import APIClient
@@ -120,6 +123,104 @@ class MeusAnimaisApiTests(TestCase):
         self.assertEqual(other_animal.nome, 'Thor')
         self.assertEqual(create_response.status_code, 400)
         self.assertIn('endereco_id', create_response.data)
+
+
+class FotoAnimalUploadApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.responsavel = User.objects.create_user(
+            email='responsavel-fotos@example.com',
+            nome='Responsável',
+            password='SenhaSegura123!',
+        )
+        outro_responsavel = User.objects.create_user(
+            email='outro-responsavel-fotos@example.com',
+            nome='Outra pessoa',
+            password='SenhaSegura123!',
+        )
+        self.animal = self.criar_animal(self.responsavel, 'Luna')
+        self.outro_animal = self.criar_animal(outro_responsavel, 'Thor')
+        self.client.force_authenticate(user=self.responsavel)
+        self.storage = FotoAnimal._meta.get_field('arquivo_url').storage
+
+    def criar_animal(self, responsavel, nome):
+        endereco = Endereco.objects.create(
+            usuario=responsavel,
+            apelido='Casa',
+            cep='01001000',
+            logradouro='Rua das Flores',
+            numero='123',
+            bairro='Centro',
+            cidade='São Paulo',
+            uf='SP',
+        )
+        return Animal.objects.create(
+            responsavel=responsavel,
+            endereco=endereco,
+            nome=nome,
+            sexo=Animal.Sexo.MACHO,
+            personalidade='Brincalhão',
+            condicoes_fisicas='Saudável',
+            descricao='Animal de teste.',
+        )
+
+    def enviar_foto(self, animal, nome='foto.jpg', conteudo=b'imagem'):
+        return self.client.post(
+            f'/api/v1/meus-animais/{animal.pk}/fotos/',
+            {'foto': SimpleUploadedFile(nome, conteudo, content_type='image/jpeg')},
+            format='multipart',
+        )
+
+    @patch('animais.serializers.presigned_url', return_value='https://storage.test/foto')
+    def test_upload_accepts_multiple_photos_and_moves_primary_flag(self, _presigned_url):
+        with patch.object(self.storage, 'save', side_effect=lambda name, content, max_length=None: name):
+            first_response = self.client.post(
+                f'/api/v1/meus-animais/{self.animal.pk}/fotos/',
+                {
+                    'foto': SimpleUploadedFile('primeira.jpg', b'foto 1', content_type='image/jpeg'),
+                    'ordem': 2,
+                    'principal': 'true',
+                },
+                format='multipart',
+            )
+            second_response = self.client.post(
+                f'/api/v1/meus-animais/{self.animal.pk}/fotos/',
+                {
+                    'foto': SimpleUploadedFile('segunda.webp', b'foto 2', content_type='image/webp'),
+                    'ordem': 1,
+                    'principal': 'true',
+                },
+                format='multipart',
+            )
+
+        self.assertEqual(first_response.status_code, 201)
+        self.assertEqual(second_response.status_code, 201)
+        self.assertEqual(self.animal.fotos.count(), 2)
+        self.assertEqual(
+            list(self.animal.fotos.order_by('ordem').values_list('ordem', flat=True)),
+            [1, 2],
+        )
+        self.assertEqual(self.animal.fotos.filter(principal=True).count(), 1)
+        self.assertTrue(self.animal.fotos.get(ordem=1).principal)
+        self.assertFalse(self.animal.fotos.get(ordem=2).principal)
+
+    def test_upload_rejects_unsupported_format_and_file_over_5_mb(self):
+        unsupported_response = self.enviar_foto(self.animal, 'foto.gif')
+        oversized_response = self.enviar_foto(
+            self.animal,
+            'foto.jpg',
+            b'0' * (5 * 1024 * 1024 + 1),
+        )
+
+        self.assertEqual(unsupported_response.status_code, 400)
+        self.assertEqual(oversized_response.status_code, 400)
+        self.assertIn('foto', unsupported_response.data)
+        self.assertIn('foto', oversized_response.data)
+
+    def test_upload_cannot_access_another_users_animal(self):
+        response = self.enviar_foto(self.outro_animal)
+
+        self.assertEqual(response.status_code, 404)
 
 
 class AnimalIntegrityTests(TestCase):

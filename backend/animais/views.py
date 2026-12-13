@@ -1,4 +1,5 @@
 from drf_spectacular.utils import extend_schema
+from django.db import transaction
 from rest_framework import status
 from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
@@ -57,5 +58,8 @@ class FotoMeuAnimalView(APIView):
             raise NotFound('Animal não encontrado.') from exc
         upload = FotoAnimalUploadSerializer(data=request.data)
         upload.is_valid(raise_exception=True)
-        foto = upload.save(animal=animal)
+        with transaction.atomic():
+            if upload.validated_data.get('principal'):
+                animal.fotos.filter(principal=True).update(principal=False)
+            foto = upload.save(animal=animal)
         return Response(FotoAnimalSerializer(foto).data, status=status.HTTP_201_CREATED)
