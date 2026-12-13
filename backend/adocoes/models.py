@@ -33,6 +33,9 @@ class SolicitacaoAdocao(models.Model):
         ordering = ['-enviado_em', '-id']
         verbose_name = 'solicitação de adoção'
         verbose_name_plural = 'solicitações de adoção'
+        indexes = [
+            models.Index(fields=['animal', 'status', '-enviado_em'], name='request_animal_status_idx'),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=(

@@ -25,6 +25,7 @@ class ModeracaoAnimal(models.Model):
         db_table = 'moderacoes_animais'
         verbose_name = 'moderação de animal'
         verbose_name_plural = 'moderações de animais'
+        indexes = [models.Index(fields=['animal', '-realizado_em'], name='moderation_animal_date_idx')]
 
     def clean(self):
         super().clean()

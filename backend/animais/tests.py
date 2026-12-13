@@ -6,6 +6,34 @@ from animais.models import AnaliseCadastroAnimal, Animal, FotoAnimal
 from usuarios.models import Endereco, User
 
 
+class AnimalIntegrityTests(TestCase):
+    def setUp(self):
+        responsavel = User.objects.create_user(
+            email='responsavel-integridade@example.com',
+            nome='Responsável',
+            password='SenhaSegura123!',
+        )
+        endereco = Endereco.objects.create(usuario=responsavel, apelido='Casa', logradouro='Rua Um')
+        self.animal = Animal.objects.create(
+            responsavel=responsavel,
+            endereco=endereco,
+            nome='Luna',
+            sexo=Animal.Sexo.FEMEA,
+            personalidade='Carinhosa',
+            condicoes_fisicas='Saudável',
+            descricao='Procura um lar.',
+        )
+
+    def test_database_rejects_zero_available_animals(self):
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Animal.objects.filter(pk=self.animal.pk).update(quantidade_disponivel=0)
+
+    def test_frequent_animal_queries_have_indexes(self):
+        index_names = {index.name for index in Animal._meta.indexes}
+
+        self.assertEqual(index_names, {'animal_owner_created_idx', 'animal_status_public_idx'})
+
+
 class FotoAnimalModelTests(TestCase):
     def setUp(self):
         responsavel = User.objects.create_user(

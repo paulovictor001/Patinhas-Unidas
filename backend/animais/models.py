@@ -53,6 +53,16 @@ class Animal(models.Model):
 
     class Meta:
         ordering = ['-criado_em', '-id']
+        indexes = [
+            models.Index(fields=['responsavel', '-criado_em'], name='animal_owner_created_idx'),
+            models.Index(fields=['status_cadastro', 'status_publicacao'], name='animal_status_public_idx'),
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantidade_disponivel__gt=0),
+                name='animal_available_quantity_positive',
+            ),
+        ]
 
     def __str__(self):
         return self.nome
@@ -71,6 +81,7 @@ class FotoAnimal(models.Model):
 
     class Meta:
         ordering = ['ordem', 'id']
+        indexes = [models.Index(fields=['animal', 'ordem'], name='photo_animal_order_idx')]
         constraints = [
             models.UniqueConstraint(
                 fields=['animal'],
@@ -99,6 +110,7 @@ class AnaliseCadastroAnimal(models.Model):
         ordering = ['-analisado_em', '-id']
         verbose_name = 'análise de cadastro de animal'
         verbose_name_plural = 'análises de cadastros de animais'
+        indexes = [models.Index(fields=['animal', '-analisado_em'], name='analysis_animal_date_idx')]
 
     def clean(self):
         super().clean()
