@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { Link, LogOut, Menu, PawPrint, UserRound, Users, X } from "lucide-react";
+import { Link, LogOut, Menu, PawPrint, Plus, UserRound, Users, X } from "lucide-react";
 import { routes } from "../lib/routes";
 import { useAuth } from "../lib/useAuth";
 
@@ -72,7 +72,8 @@ export default function AccountPanelLayout() {
         <nav aria-label="Navegação do painel" className="grid gap-1">
           {isAdmin && <NavLink to={routes.contributors} className={linkClass}><Users size={18} aria-hidden="true" /> Usuários</NavLink>}
           <NavLink to={profileRoute} className={linkClass}><UserRound size={18} aria-hidden="true" /> Meu perfil</NavLink>
-          <NavLink to={animalRoute} className={linkClass}><PawPrint size={18} aria-hidden="true" /> Cadastrar animal</NavLink>
+          {!isAdmin && <NavLink to={routes.myAnimals} end className={linkClass}><PawPrint size={18} aria-hidden="true" /> Meus animais</NavLink>}
+          <NavLink to={animalRoute} className={linkClass}><Plus size={18} aria-hidden="true" /> Cadastrar animal</NavLink>
         </nav>
         <button type="button" onClick={signOut} className="mt-4 flex items-center gap-3 rounded-lg px-3 py-3 text-left text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:mt-auto">
           <LogOut size={18} aria-hidden="true" /> Sair

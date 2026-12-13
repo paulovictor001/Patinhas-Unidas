@@ -17,9 +17,9 @@ class AnimalSerializer(serializers.ModelSerializer):
             'id', 'nome', 'tipo', 'sexo', 'idade_anos', 'idade_meses',
             'personalidade', 'condicoes_fisicas', 'doencas', 'vermifugado',
             'castrado', 'quantidade_disponivel', 'descricao', 'endereco_id',
-            'localizacao',
+            'localizacao', 'status_cadastro', 'status_publicacao',
         )
-        read_only_fields = ('id', 'localizacao')
+        read_only_fields = ('id', 'localizacao', 'status_cadastro', 'status_publicacao')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

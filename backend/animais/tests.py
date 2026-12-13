@@ -78,6 +78,8 @@ class MeusAnimaisApiTests(TestCase):
         animal = Animal.objects.get(pk=response.data['id'])
         self.assertEqual(animal.responsavel, self.responsavel)
         self.assertEqual(animal.endereco, self.endereco)
+        self.assertEqual(response.data['status_cadastro'], Animal.Status.AGUARDANDO_APROVACAO)
+        self.assertEqual(response.data['status_publicacao'], Animal.StatusPublicacao.OCULTO)
 
     def test_list_and_detail_only_expose_animals_owned_by_authenticated_user(self):
         own_animal = self.criar_animal(self.responsavel, self.endereco, 'Luna')

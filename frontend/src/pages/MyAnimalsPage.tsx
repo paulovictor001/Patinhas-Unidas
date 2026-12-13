@@ -1,0 +1,149 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { ArrowRight, Pencil, Plus } from "lucide-react";
+import { animalApi, type AccountAnimal } from "../lib/animals";
+import { routes } from "../lib/routes";
+
+const registrationLabels: Record<AccountAnimal["status_cadastro"], string> = {
+  AGUARDANDO_APROVACAO: "Aguardando aprovação",
+  APROVADO: "Aprovado",
+  REJEITADO: "Rejeitado",
+};
+
+const publicationLabels: Record<AccountAnimal["status_publicacao"], string> = {
+  PUBLICADO: "Na vitrine",
+  OCULTO: "Fora da vitrine",
+  REMOVIDO: "Retirado",
+  ADOTADO: "Adoção concluída",
+};
+
+function formatAge(animal: AccountAnimal) {
+  const parts: string[] = [];
+  if (animal.idade_anos) {
+    parts.push(`${animal.idade_anos} ${animal.idade_anos === 1 ? "ano" : "anos"}`);
+  }
+  if (animal.idade_meses) {
+    parts.push(`${animal.idade_meses} ${animal.idade_meses === 1 ? "mês" : "meses"}`);
+  }
+  return parts.length ? parts.join(" e ") : "Idade não informada";
+}
+
+export default function MyAnimalsPage() {
+  const [animals, setAnimals] = useState<AccountAnimal[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [reloadCount, setReloadCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    animalApi.myAnimals()
+      .then((items) => {
+        if (active) {
+          setAnimals(items);
+          setError("");
+        }
+      })
+      .catch(() => {
+        if (active) setError("Não foi possível carregar seus animais. Tente novamente.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => { active = false; };
+  }, [reloadCount]);
+
+  return (
+    <section className="min-h-screen bg-creme px-4 py-8 sm:px-8 sm:py-12">
+      <div className="mx-auto max-w-5xl">
+        <header className="flex flex-col items-start gap-5 border-b border-marrom/15 pb-7 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h1 className="heading-page">Meus animais</h1>
+            <p className="body-copy mt-3 max-w-2xl">
+              Acompanhe seus cadastros, a aprovação e a situação de cada animal na vitrine.
+            </p>
+          </div>
+          <Link
+            to={routes.newAnimal}
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-terracota px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-terracota-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracota"
+          >
+            <Plus size={18} aria-hidden="true" />
+            Cadastrar animal
+          </Link>
+        </header>
+
+        {loading && (
+          <p className="py-10 text-sm text-preto/70" role="status" aria-live="polite">
+            Carregando seus animais…
+          </p>
+        )}
+
+        {!loading && error && (
+          <div className="mt-8 border-l-4 border-terracota bg-branco px-5 py-4" role="alert">
+            <p className="font-semibold text-preto">{error}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setLoading(true);
+                setReloadCount((current) => current + 1);
+              }}
+              className="mt-3 rounded font-bold text-terracota underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-terracota"
+            >
+              Tentar novamente
+            </button>
+          </div>
+        )}
+
+        {!loading && !error && animals.length === 0 && (
+          <div className="mt-8 border-y border-marrom/15 py-10 sm:py-14">
+            <h2 className="heading-section">Sua história de adoção começa aqui</h2>
+            <p className="body-copy mt-4 max-w-xl">
+              Você ainda não cadastrou animais. Quando fizer isso, poderá acompanhar a análise e a publicação nesta página.
+            </p>
+            <Link
+              to={routes.newAnimal}
+              className="mt-6 inline-flex items-center gap-2 rounded-lg bg-terracota px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-terracota-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracota"
+            >
+              Cadastrar o primeiro animal <ArrowRight size={17} aria-hidden="true" />
+            </Link>
+          </div>
+        )}
+
+        {!loading && !error && animals.length > 0 && (
+          <section className="mt-8" aria-labelledby="animal-list-heading">
+            <h2 id="animal-list-heading" className="heading-section">Seus cadastros</h2>
+            <ul className="mt-5 divide-y divide-marrom/10 border-y border-marrom/15">
+              {animals.map((animal) => (
+                <li key={animal.id} className="grid gap-5 py-6 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)_auto] md:items-center">
+                  <div className="min-w-0">
+                    <h3 className="heading-card break-words">{animal.nome}</h3>
+                    <p className="mt-1 text-sm text-preto/65">
+                      {animal.tipo === "CACHORRO" ? "Cachorro" : "Gato"}, {animal.sexo === "MACHO" ? "macho" : "fêmea"}, {formatAge(animal)}
+                    </p>
+                  </div>
+                  <dl className="grid gap-3 text-sm sm:grid-cols-2 md:gap-4">
+                    <div>
+                      <dt className="font-semibold text-marrom">Cadastro</dt>
+                      <dd className="mt-1 text-preto/75">{registrationLabels[animal.status_cadastro]}</dd>
+                    </div>
+                    <div>
+                      <dt className="font-semibold text-marrom">Vitrine</dt>
+                      <dd className="mt-1 text-preto/75">{publicationLabels[animal.status_publicacao]}</dd>
+                    </div>
+                  </dl>
+                  <Link
+                    to={routes.editAnimal(animal.id)}
+                    aria-label={`Editar cadastro de ${animal.nome}`}
+                    className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-marrom/20 bg-branco px-4 py-2.5 text-sm font-bold text-marrom transition-colors hover:bg-laranja-claro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marrom md:self-center"
+                  >
+                    <Pencil size={16} aria-hidden="true" />
+                    Editar
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </section>
+  );
+}
