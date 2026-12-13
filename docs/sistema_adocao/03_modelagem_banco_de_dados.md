@@ -132,14 +132,15 @@ enviados por contribuintes.
 | --- | --- | --- | --- |
 | `id` | Inteiro / UUID | Sim | Chave primária. |
 | `animal_id` | Inteiro / UUID | Sim | FK para `animais.id`. |
-| `administrador_id` | Inteiro / UUID | Sim | FK para `usuarios.id`; deve ser administrador. |
+| `administrador_id` | Inteiro / UUID | Sim | FK protegida para `usuarios.id`; deve referenciar usuário com perfil `ADMINISTRADOR`. |
 | `decisao` | Enum / Texto | Sim | `APROVADO` ou `REJEITADO`. |
-| `justificativa` | Texto | A validar | Recomendada para rejeição; exigência ainda não definida. |
+| `justificativa` | Texto | Não | Justificativa da decisão, quando aplicável; pode ficar vazia. |
 | `analisado_em` | Data/hora | Sim | Data/hora da análise. |
 
-**Observação:** manter vários registros por animal permite histórico de
-reanálises. Se apenas a decisão atual for necessária, a estrutura poderá
-ser simplificada.
+O modelo `AnaliseCadastroAnimal` mantém vários registros por animal para
+preservar o histórico de reanálises. Animal e administrador são protegidos
+contra exclusão enquanto houver decisões associadas. A validação do modelo
+rejeita como administrador um usuário cujo perfil não seja `ADMINISTRADOR`.
 
 ### 3.5 Tabela `solicitacoes_adocao`
 

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.db import models
 
@@ -77,3 +78,37 @@ class FotoAnimal(models.Model):
                 name='unique_principal_foto_per_animal',
             ),
         ]
+
+
+class AnaliseCadastroAnimal(models.Model):
+    class Decisao(models.TextChoices):
+        APROVADO = 'APROVADO', 'Aprovado'
+        REJEITADO = 'REJEITADO', 'Rejeitado'
+
+    animal = models.ForeignKey(Animal, related_name='analises_cadastro', on_delete=models.PROTECT)
+    administrador = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name='analises_cadastros_animais',
+        on_delete=models.PROTECT,
+    )
+    decisao = models.CharField(max_length=10, choices=Decisao.choices)
+    justificativa = models.TextField(blank=True)
+    analisado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-analisado_em', '-id']
+        verbose_name = 'análise de cadastro de animal'
+        verbose_name_plural = 'análises de cadastros de animais'
+
+    def clean(self):
+        super().clean()
+        if self.administrador_id and self.administrador.perfil != self.administrador.Perfil.ADMINISTRADOR:
+            raise ValidationError({'administrador': 'A análise deve ser realizada por um administrador.'})
+
+    def save(self, *args, **kwargs):
+        if self.administrador_id and self.administrador.perfil != self.administrador.Perfil.ADMINISTRADOR:
+            raise ValidationError({'administrador': 'A análise deve ser realizada por um administrador.'})
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.animal} — {self.get_decisao_display()}'

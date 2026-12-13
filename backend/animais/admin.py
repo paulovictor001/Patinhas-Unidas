@@ -1,11 +1,19 @@
 from django.contrib import admin
 
-from .models import Animal, FotoAnimal
+from .models import AnaliseCadastroAnimal, Animal, FotoAnimal
 
 
 class FotoAnimalInline(admin.TabularInline):
     model = FotoAnimal
     extra = 0
+
+
+@admin.register(AnaliseCadastroAnimal)
+class AnaliseCadastroAnimalAdmin(admin.ModelAdmin):
+    list_display = ('animal', 'administrador', 'decisao', 'analisado_em')
+    list_filter = ('decisao', 'analisado_em')
+    search_fields = ('animal__nome', 'administrador__email', 'justificativa')
+    readonly_fields = ('analisado_em',)
 
 
 @admin.register(Animal)
