@@ -36,7 +36,7 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 │   ├── common/                 # auth JWT, storage S3, validadores e comandos
 │   ├── usuarios/               # usuário customizado, autenticação e admin
 │   ├── animais/                # cadastro/edição de animais, endereços vinculados e fotos
-│   ├── adocoes/                # esqueleto; modelos no épico 2
+│   ├── adocoes/                # solicitações de adoção
 │   └── moderacao/              # esqueleto; modelos no épico 2
 ├── frontend/
 │   ├── src/                    # components, pages, sections, data, lib (API/auth/rotas)
@@ -73,7 +73,7 @@ A estrutura-alvo e as decisões técnicas estão no [`docs/sistema_adocao/04_arq
 - PUP-28/29/31: cadastro público, consulta/edição do próprio perfil (`/api/v1/users/me/`) e listagem paginada de contribuintes para administrador (`/api/v1/admin/contribuintes/`).
 - PUP-19: `npm run check`, healthcheck do backend no compose e passo a passo de execução no `README.md`.
 
-Os modelos de negócio dos apps `adocoes` e `moderacao` entram no épico 2. `usuarios.User` é o modelo customizado da PUP-20: login por e-mail, perfil contribuinte/administrador e telefone opcional. Endereços ficam na tabela `usuarios.Endereco`, vinculada à conta e com apelido; o campo antigo `User.endereco` é legado e não deve ser usado em novas telas. O app `animais` possui os modelos/endpoints mínimos de cadastro, edição e foto necessários ao painel; cada animal exige responsável e endereço salvos. O cadastro usa `AGUARDANDO_APROVACAO`, `APROVADO` ou `REJEITADO`; a publicação usa `PUBLICADO`, `OCULTO`, `REMOVIDO` ou `ADOTADO`, iniciando oculta. Fotos guardam a chave privada do bucket, têm ordem e no máximo uma foto principal por animal. `AnaliseCadastroAnimal` mantém histórico de decisões APROVADO/REJEITADO com animal, administrador, justificativa opcional e data; animal e administrador referenciados não podem ser excluídos enquanto houver análise, e a validação do modelo exige perfil administrador. As respostas de localização contêm apenas bairro, cidade e UF.
+`usuarios.User` é o modelo customizado da PUP-20: login por e-mail, perfil contribuinte/administrador e telefone opcional. Endereços ficam na tabela `usuarios.Endereco`, vinculada à conta e com apelido; o campo antigo `User.endereco` é legado e não deve ser usado em novas telas. O app `animais` possui os modelos/endpoints mínimos de cadastro, edição e foto necessários ao painel; cada animal exige responsável e endereço salvos. O cadastro usa `AGUARDANDO_APROVACAO`, `APROVADO` ou `REJEITADO`; a publicação usa `PUBLICADO`, `OCULTO`, `REMOVIDO` ou `ADOTADO`, iniciando oculta. Fotos guardam a chave privada do bucket, têm ordem e no máximo uma foto principal por animal. `AnaliseCadastroAnimal` mantém histórico de decisões APROVADO/REJEITADO com animal, administrador, justificativa opcional e data; animal e administrador referenciados não podem ser excluídos enquanto houver análise, e a validação do modelo exige perfil administrador. `adocoes.SolicitacaoAdocao` vincula interessado a animal protegido contra exclusão, gera protocolo UUID único, inicia pendente e exige justificativa no indeferimento; CPF fica representado por HMAC e valor criptografado conforme TEC-P08. Nome é obrigatório, e-mail e telefone opcionais enquanto o formulário não for definido. As respostas de localização contêm apenas bairro, cidade e UF.
 
 ## Ambiente Docker
 

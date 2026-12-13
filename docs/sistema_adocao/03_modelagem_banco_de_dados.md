@@ -151,23 +151,25 @@ sem exigir conta de usuário.
 | --- | --- | --- | --- |
 | `id` | Inteiro / UUID | Sim | Chave primária. |
 | `animal_id` | Inteiro / UUID | Sim | FK para `animais.id`. |
-| `nome_interessado` | Texto | A validar | Nome do interessado; confirmar no formulário. |
-| `cpf_interessado` | Texto protegido | Sim | Necessário para consulta junto ao protocolo. |
-| `email_interessado` | Texto | A validar | Campo depende do formulário aprovado. |
-| `telefone_interessado` | Texto | A validar | Necessário para contato por WhatsApp; obrigatoriedade a confirmar. |
-| `protocolo` | Texto | Sim | Único; gerado pelo sistema. |
+| `nome_interessado` | Texto | Sim | Nome do interessado. |
+| `cpf_hash` | Texto (HMAC-SHA-256) | Sim | HMAC do CPF para consulta segura junto ao protocolo, conforme TEC-P08. |
+| `cpf_criptografado` | Texto | Sim | CPF cifrado para exibição autorizada; não expor em rotas públicas. |
+| `email_interessado` | E-mail | Não | Campo opcional enquanto o formulário completo não for definido. |
+| `telefone_interessado` | Texto | Não | Campo opcional enquanto o formulário completo não for definido. |
+| `protocolo` | UUID | Sim | Único; gerado pelo sistema. |
 | `status` | Enum / Texto | Sim | `PENDENTE`, `EM_ANALISE`, `DEFERIDO`, `INDEFERIDO`. |
 | `justificativa_indeferimento` | Texto | Condicional | Obrigatória quando `status = INDEFERIDO`. |
 | `enviado_em` | Data/hora | Sim | Data/hora do envio. |
 | `atualizado_em` | Data/hora | Sim | Data/hora da última atualização. |
 
-**Pontos de atenção:** - O formulário completo ainda precisa ser
-definido pela OMG. - O CPF e os demais dados pessoais não devem ser
-expostos publicamente. - A estratégia de proteção do CPF deve ser
-definida considerando a necessidade de validar a consulta por CPF e
-protocolo. - Caso o formulário possua muitos campos variáveis, avaliar
-uma estrutura específica para respostas, em vez de concentrar tudo em um
-campo genérico.
+O modelo `SolicitacaoAdocao` gera protocolo UUID único, inicia em
+`PENDENTE`, preserva o vínculo com o animal e valida que o indeferimento
+tenha justificativa. O CPF possui campos separados para HMAC de consulta
+e valor criptografado, conforme TEC-P08; a implementação do fluxo de
+consulta e da criptografia pertence às tarefas de serviço/API. O
+formulário completo ainda precisa ser definido pela OMG, por isso e-mail
+e telefone permanecem opcionais. Dados pessoais nunca devem ser expostos
+em rotas públicas.
 
 ### 3.6 Tabela `moderacoes_animais`
 
@@ -242,9 +244,10 @@ erDiagram
         id id PK
         animal_id id FK
         nome_interessado string
-        cpf_interessado string
+        cpf_hash string
+        cpf_criptografado string
         telefone_interessado string
-        protocolo string UK
+        protocolo uuid UK
         status string
         justificativa_indeferimento string
         enviado_em datetime
@@ -341,7 +344,7 @@ erDiagram
 | BD-P05 | Deferimento e conclusão não estão claramente separados. | Pode exigir status próprio e data de conclusão. |
 | BD-P06 | Tratamento das demais solicitações após adoção não definido. | Pode exigir encerramento das solicitações restantes e registro do motivo. |
 | BD-P07 | Histórico de alterações de status não especificado. | Pode exigir tabela `historicos_solicitacoes`. |
-| BD-P08 | Retenção e proteção de dados pessoais não definidas. | Pode exigir política de retenção, criptografia, mascaramento e descarte. |
+| BD-P08 | Prazo de retenção e descarte de dados pessoais ainda não definidos; proteção do CPF segue TEC-P08. | Definir política de retenção, descarte e revisão das chaves de proteção. |
 
 ------------------------------------------------------------------------
 
@@ -350,7 +353,7 @@ erDiagram
 1.  Validar com a OMG os pontos pendentes da seção 7.
 2.  Confirmar os campos obrigatórios do formulário de adoção.
 3.  Definir os estados e transições de animais e solicitações.
-4.  Definir a estratégia de proteção do CPF e dos demais dados pessoais.
+4.  Definir a política de retenção e descarte do CPF e dos demais dados pessoais.
 5.  Confirmar se será necessário histórico de status e reanálises.
 6.  Só então converter esta modelagem lógica em tabelas, migrations e
     relacionamentos específicos do banco escolhido.
