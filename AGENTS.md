@@ -98,11 +98,11 @@ docker compose down             # preserva os volumes
 
 ## Branches e deploy de testes (Render)
 
-- `main` é a branch de integração: features e correções entram por branches `feat/*` ou `fix/*` e são mergeadas nela.
-- `deploy/testes` é a branch publicada no ambiente temporário de testes do Render. Ela nunca recebe commits diretos: é atualizada apenas com merge da `main` (`git switch deploy/testes && git merge main && git push origin deploy/testes`).
-- No Render, o frontend e a API rodam como dois serviços Docker separados, sem proxy/Nginx, ambos a partir de `deploy/testes`. URLs, segredos e demais variáveis ficam no painel do Render; a branch não diverge da `main` em código ou configuração.
+- `main` é a branch de integração e do produto: features e correções entram por branches `feat/*` ou `fix/*` e são mergeadas nela. A `main` mantém a autenticação por cookie `HttpOnly` (PUP-15).
+- `deploy/testes` é a branch publicada no ambiente temporário de testes do Render. Ela é atualizada por merge da `main` (`git switch deploy/testes && git merge main && git push origin deploy/testes`), mas mantém uma divergência intencional em relação à `main`: a implementação de Bearer token (TEC-P19) desenvolvida em `feat/bearer-auth`, necessária porque frontend e API rodam em origens separadas no Render. Ao mergear a `main` na `deploy/testes`, preserve o commit de Bearer (resolva conflitos mantendo a implementação) e não faça merge da `deploy/testes` de volta na `main`.
+- No Render, o frontend e a API rodam como dois serviços Docker separados, sem proxy/Nginx, ambos a partir de `deploy/testes`. URLs, segredos e demais variáveis ficam no painel do Render.
 - O ambiente de testes usa o PostgreSQL e o storage S3 externos já configurados por variáveis de ambiente. Não crie um banco novo ao publicar; aplique as migrations no banco configurado.
-- Fluxo de liberação: valide na `main`, faça push da `main`, faça merge da `main` na `deploy/testes` e faça push da `deploy/testes`. O Render observa a `deploy/testes` para o ambiente de testes.
+- Fluxo de liberação: valide na `main`, faça push da `main`, faça merge da `main` na `deploy/testes` (preservando o Bearer) e faça push da `deploy/testes`. O Render observa a `deploy/testes` para o ambiente de testes.
 
 ## Comandos
 

@@ -273,11 +273,11 @@ Copy-Item frontend/.env.example frontend/.env
 
 ## Branches e deploy de testes (Render)
 
-- `main` é a branch de integração: crie branches `feat/*` ou `fix/*`, mergeie na `main` e valide antes de liberar para testes.
-- `deploy/testes` é a branch do ambiente temporário de testes no Render. Ela não recebe commits diretos: é atualizada somente por merge da `main`.
+- `main` é a branch de integração e do produto: crie branches `feat/*` ou `fix/*`, mergeie na `main` e valide antes de liberar para testes. A `main` mantém a autenticação por cookie `HttpOnly`.
+- `deploy/testes` é a branch do ambiente temporário de testes no Render. Ela é atualizada por merge da `main`, mas mantém uma divergência intencional: a implementação de Bearer token (TEC-P19) de `feat/bearer-auth`, necessária porque frontend e API ficam em origens separadas. Preserve o commit de Bearer ao mergear a `main` na `deploy/testes` e não mergeie a `deploy/testes` de volta na `main`.
 - O Render hospeda dois serviços Docker separados a partir da `deploy/testes` — frontend e API, cada um com sua própria URL `onrender.com` —, sem proxy/Nginx. Configure `VITE_API_URL` no serviço do frontend apontando para a URL pública da API com `/api/v1`, além das variáveis de banco, storage, `DJANGO_*`, CORS/CSRF e JWT no serviço da API.
 - Como frontend e API ficam em origens diferentes, o cliente usa Bearer token no cabeçalho `Authorization`; inclua a origem exata do frontend em `CORS_ALLOWED_ORIGINS` e `CSRF_TRUSTED_ORIGINS` (o CORS do `django-cors-headers` já permite o cabeçalho `authorization`).
-- Variáveis de ambiente, segredos, banco PostgreSQL e bucket S3 ficam no painel do Render; a branch não diverge da `main` em código ou configuração e não guarda segredos.
+- Variáveis de ambiente, segredos, banco PostgreSQL e bucket S3 ficam no painel do Render; a branch não guarda segredos.
 - O banco PostgreSQL existente é usado pelo ambiente de testes; não crie um banco novo ao publicar. O backend aplica as migrations ao iniciar.
 
 ```powershell
@@ -293,7 +293,7 @@ Para criar a branch pela primeira vez: `git switch -c deploy/testes main && git 
 ## Git
 
 - Repositório único com histórico contínuo. Commits em português, seguindo o padrão já usado (`feat:`, `fix:`, `chore:`, `docs:`, `merge:`).
-- Alterações entram na `main`; a `deploy/testes` só recebe merges da `main` para publicar no ambiente de testes do Render.
+- Alterações entram na `main`; a `deploy/testes` recebe merges da `main` para publicar no ambiente de testes e mantém a divergência intencional do Bearer token (TEC-P19) até a validação.
 - Antes de commitar, revise `git status` e confirme que nenhum segredo ou artefato local entrou no commit.
 
 ## Documentação viva

@@ -286,8 +286,9 @@ Hospedagem de produção e domínio: **a validar**.
 
 **Decisão operacional:** para validação com as pessoas interessadas, o sistema será publicado temporariamente no Render em dois serviços Docker separados — frontend e API, cada um com sua própria URL `*.onrender.com` —, sem proxy reverso ou Nginx entre eles. Essa montagem é temporária e não substitui a decisão TEC-P15 para a produção definitiva.
 
-- A publicação parte da branch `deploy/testes`. A `main` é a branch de integração: branches `feat/*` e `fix/*` são mergeadas nela e, a cada liberação para testes, a `main` é mergeada na `deploy/testes`. Não são feitos commits diretos na `deploy/testes`.
-- A `deploy/testes` não diverge da `main` em código ou configuração; variáveis de ambiente, segredos, banco PostgreSQL e bucket S3 são definidos no painel do Render.
+- A publicação parte da branch `deploy/testes`. A `main` é a branch de integração e do produto, com autenticação por cookie `HttpOnly`: branches `feat/*` e `fix/*` são mergeadas nela e, a cada liberação para testes, a `main` é mergeada na `deploy/testes`.
+- A `deploy/testes` mantém uma divergência intencional em relação à `main`: a implementação de Bearer token (TEC-P19) desenvolvida em `feat/bearer-auth`, necessária porque frontend e API ficam em origens separadas no Render. Ao mergear a `main` na `deploy/testes`, preserve o commit de Bearer e não faça merge da `deploy/testes` de volta na `main`; a divergência dura até a validação do ambiente de testes.
+- Variáveis de ambiente, segredos, banco PostgreSQL e bucket S3 são definidos no painel do Render e não são versionados.
 - O banco PostgreSQL existente é usado pelo ambiente de testes por meio das variáveis de ambiente; não é criado um banco novo. O backend aplica as migrations ao iniciar.
 - Por causa das origens separadas entre frontend e API, o ambiente de testes usa Bearer token (TEC-P19): o login/cadastro devolve `access` e `refresh`, o frontend envia `Authorization: Bearer <access>` e a renovação envia o refresh no corpo. O fluxo por cookie `HttpOnly` permanece no código para compatibilidade.
 
@@ -344,7 +345,7 @@ O site institucional já existe e o sistema será integrado a ele. Ainda não es
 | TEC-P16 | Backup diário do PostgreSQL e replicação do bucket. | Recusada | Backup segue pendente (TEC-D07). |
 | TEC-P17 | Regras dos `.env`: exemplos versionados, valores compartilhados só na raiz e nenhum segredo no frontend. | Recusada | A divisão em três arquivos `.env` continua como decisão (seção 9.2). |
 | TEC-P18 | CORS com credenciais em desenvolvimento (seção 4.3). | Aguardando aceite | Consequência da recusa de TEC-P06b. |
-| TEC-P19 | Bearer token para origens separadas, mantendo o cookie `HttpOnly` como alternativa de mesma origem. | Aceita | Implementado para o ambiente temporário de testes no Render (seção 9.4). |
+| TEC-P19 | Bearer token para origens separadas, mantendo o cookie `HttpOnly` como alternativa de mesma origem. | Aceita | Implementado em `feat/bearer-auth` e na `deploy/testes` (seção 9.4); a `main` permanece com cookie `HttpOnly`. |
 
 ------------------------------------------------------------------------
 
