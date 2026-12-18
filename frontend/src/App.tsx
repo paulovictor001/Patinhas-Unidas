@@ -14,6 +14,7 @@ import ProfilePage from "./pages/ProfilePage";
 import ProfileEditPage from "./pages/ProfileEditPage";
 import ContributorsPage from "./pages/ContributorsPage";
 import AnimalFormPage from "./pages/AnimalFormPage";
+import MyAnimalsPage from "./pages/MyAnimalsPage";
 import RequireAuth from "./components/RequireAuth";
 import AccountPanelLayout from "./components/AccountPanelLayout";
 import { AuthProvider } from "./lib/AuthProvider";
@@ -37,6 +38,7 @@ function AppRoutes() {
             <Route element={<AccountPanelLayout />}>
               <Route path={routes.profile} element={<ProfilePage />} />
               <Route path={routes.editProfile} element={<ProfileEditPage />} />
+              <Route path={routes.myAnimals} element={<MyAnimalsPage />} />
               <Route path={routes.newAnimal} element={<AnimalFormPage />} />
               <Route path={routePatterns.editAnimal} element={<AnimalFormPage />} />
             </Route>

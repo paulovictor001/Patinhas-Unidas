@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from common.storage import presigned_url
+from common.validators import validate_image_file
 from usuarios.models import Endereco
 
 from .models import Animal, FotoAnimal
@@ -16,9 +17,9 @@ class AnimalSerializer(serializers.ModelSerializer):
             'id', 'nome', 'tipo', 'sexo', 'idade_anos', 'idade_meses',
             'personalidade', 'condicoes_fisicas', 'doencas', 'vermifugado',
             'castrado', 'quantidade_disponivel', 'descricao', 'endereco_id',
-            'localizacao',
+            'localizacao', 'status_cadastro', 'status_publicacao',
         )
-        read_only_fields = ('id', 'localizacao')
+        read_only_fields = ('id', 'localizacao', 'status_cadastro', 'status_publicacao')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -71,11 +72,33 @@ class AnimalPublicoSerializer(serializers.ModelSerializer):
         }
 
     def get_fotos(self, animal):
-        return [presigned_url(foto.arquivo.name) for foto in animal.fotos.all()]
+        return [presigned_url(foto.arquivo_url.name) for foto in animal.fotos.all()]
+
+
+class AnimalAdminSerializer(serializers.ModelSerializer):
+    localizacao = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Animal
+        fields = (
+            'id', 'nome', 'tipo', 'sexo', 'idade_anos', 'idade_meses',
+            'personalidade', 'condicoes_fisicas', 'doencas', 'vermifugado',
+            'castrado', 'quantidade_disponivel', 'descricao', 'localizacao',
+            'status_cadastro', 'status_publicacao', 'criado_em', 'atualizado_em',
+        )
+        read_only_fields = fields
+
+    def get_localizacao(self, animal):
+        return {
+            'bairro': animal.endereco.bairro,
+            'cidade': animal.endereco.cidade,
+            'uf': animal.endereco.uf,
+        }
 
 
 class FotoAnimalSerializer(serializers.ModelSerializer):
     url = serializers.SerializerMethodField()
+    criada_em = serializers.DateTimeField(source='criado_em', read_only=True)
 
     class Meta:
         model = FotoAnimal
@@ -83,12 +106,19 @@ class FotoAnimalSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_url(self, foto):
-        return presigned_url(foto.arquivo.name)
+        return presigned_url(foto.arquivo_url.name)
 
 
 class FotoAnimalUploadSerializer(serializers.ModelSerializer):
-    foto = serializers.FileField(source='arquivo')
+    foto = serializers.FileField(source='arquivo_url', validators=[validate_image_file])
+    ordem = serializers.IntegerField(min_value=0, max_value=65535, required=False, default=0)
+    principal = serializers.BooleanField(required=False, default=False)
 
     class Meta:
         model = FotoAnimal
-        fields = ('foto',)
+        fields = ('foto', 'ordem', 'principal')
+
+
+class AnimalRetiradaSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    status_publicacao = serializers.ChoiceField(choices=Animal.StatusPublicacao.choices)

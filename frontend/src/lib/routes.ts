@@ -17,6 +17,8 @@ export const routes = {
   register: "/cadastro",
   profile: "/conta/perfil",
   editProfile: "/conta/perfil/editar",
+  myAnimals: "/minha-conta/animais",
+  editAnimal: (id: string | number) => `/minha-conta/animais/${encodeURIComponent(String(id))}/editar`,
   adminHome: "/admin",
   contributors: "/admin/contribuintes",
   adminProfile: "/admin/perfil",
