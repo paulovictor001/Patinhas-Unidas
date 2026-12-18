@@ -261,8 +261,9 @@ Hospedagem de produção e domínio: **a validar**.
 
 **Decisão operacional:** para validação com as pessoas interessadas, o sistema será publicado temporariamente no Render em dois serviços Docker separados — frontend e API, cada um com sua própria URL `*.onrender.com` —, sem proxy reverso ou Nginx entre eles. Essa montagem é temporária e não substitui a decisão TEC-P15 para a produção definitiva.
 
-- A publicação parte da branch `deploy/testes`. A `main` é a branch de integração: branches `feat/*` e `fix/*` são mergeadas nela e, a cada liberação para testes, a `main` é mergeada na `deploy/testes`. Não são feitos commits diretos na `deploy/testes`.
-- A `deploy/testes` não diverge da `main` em código ou configuração; variáveis de ambiente, segredos, banco PostgreSQL e bucket S3 são definidos no painel do Render.
+- A publicação parte da branch `deploy/testes`. A `main` é a branch de integração e do produto, com autenticação por cookie `HttpOnly`: branches `feat/*` e `fix/*` são mergeadas nela e, a cada liberação para testes, a `main` é mergeada na `deploy/testes`.
+- A `deploy/testes` mantém hoje uma divergência intencional em relação à `main`: a implementação de Bearer token desenvolvida em `feat/bearer-auth`, necessária porque frontend e API ficam em origens separadas no Render. Ao mergear a `main` na `deploy/testes`, preserve o commit de Bearer e não faça merge da `deploy/testes` de volta na `main`; a divergência dura até a validação do ambiente de testes.
+- Variáveis de ambiente, segredos, banco PostgreSQL e bucket S3 são definidos no painel do Render e não são versionados.
 - O banco PostgreSQL existente é usado pelo ambiente de testes por meio das variáveis de ambiente; não é criado um banco novo. O backend aplica as migrations ao iniciar.
 
 ------------------------------------------------------------------------
