@@ -60,7 +60,7 @@ flowchart LR
 | Frontend | React com Vite, Tailwind CSS e React Router | **Decisão** |
 | Banco de dados | PostgreSQL | **Decisão** |
 | Contêineres | Docker Compose para criação e comunicação dos contêineres | **Decisão** |
-| Autenticação | JWT em cookie `HttpOnly` (seção 4) | **Decisão** |
+| Autenticação | JWT Bearer e em cookie `HttpOnly` (seção 4) | **Decisão** (TEC-P04, TEC-P06 e TEC-P19) |
 | Armazenamento | Serviço compatível com S3; MinIO em desenvolvimento (seção 2.1) | **Decisão**; serviço de produção a validar |
 | Versões de Python, Django e Node | Versões estáveis e com suporte vigente, fixadas nos arquivos de dependências | **Decisão** (TEC-P02); versões exatas a validar |
 | Biblioteca JWT | `djangorestframework-simplejwt` | **Decisão** (TEC-P03) |
@@ -76,18 +76,21 @@ flowchart LR
 
 ### 4.1 Decisões gerais
 
-A autenticação do sistema utilizará token JWT. O token de acesso (*access token*) será armazenado em um cookie com a flag `HttpOnly`. Essa decisão evita que o token seja guardado no `localStorage`, onde ficaria acessível a scripts executados no navegador (por exemplo, em ataques de XSS), e adiciona uma camada extra de segurança.
+A autenticação do sistema utilizará token JWT. Quando frontend e API compartilham a mesma origem, o token de acesso (*access token*) é armazenado em um cookie com a flag `HttpOnly`, evitando que o token fique acessível a scripts executados no navegador (por exemplo, em ataques de XSS) e adicionando uma camada extra de segurança (TEC-P04 e TEC-P06).
 
-Quando o token de acesso expirar, o sistema utilizará um token de renovação (*refresh token*), com tempo de expiração maior, para emitir um novo token de acesso sem exigir novo login.
+Quando frontend e API ficam em origens diferentes — como no ambiente temporário de testes no Render (seção 9.4) —, o cookie `HttpOnly` não é enviado entre sites. Nesse cenário, o token de acesso é enviado no cabeçalho `Authorization: Bearer <token>`, e o frontend persiste o par `access`/`refresh` para manter a sessão (TEC-P19). O fluxo por cookie continua disponível para compatibilidade e para o cenário de mesma origem.
+
+Quando o token de acesso expirar, o sistema utilizará um token de renovação (*refresh token*), com tempo de expiração maior, para emitir um novo token de acesso sem exigir novo login. O refresh é rotacionado a cada uso e o anterior entra na *blacklist*.
 
 ### 4.2 Decisões de implementação
 
 | ID | Decisão | Justificativa |
 | --- | --- | --- |
 | TEC-P03 | Usar `djangorestframework-simplejwt` para emitir e validar os tokens. | Biblioteca consolidada, evita implementar JWT manualmente. |
-| TEC-P04 | Criar uma classe de autenticação do DRF que lê o token de acesso do cookie, em vez do cabeçalho `Authorization`. | O `HttpOnly` impede o JavaScript de ler o token, então o navegador precisa enviá-lo sozinho no cookie. |
+| TEC-P04 | Manter uma classe de autenticação do DRF que lê o token de acesso do cookie `HttpOnly` (compatibilidade de mesma origem). | O `HttpOnly` impede o JavaScript de ler o token, então o navegador precisa enviá-lo sozinho no cookie. |
 | TEC-P05 | Token de acesso com 15 minutos e *refresh token* com 7 dias, com rotação do *refresh token* a cada uso e invalidação do anterior (*blacklist*). | Limita o dano de um token vazado sem obrigar o usuário a logar toda hora. |
-| TEC-P06 | Cookies com `HttpOnly`, `Secure` (em produção) e `SameSite=Lax`, com proteção contra CSRF nas requisições que alteram dados. | Quando o cookie é enviado automaticamente, o navegador também pode enviá-lo em requisições de outros sites. |
+| TEC-P06 | Cookies com `HttpOnly`, `Secure` (em produção) e `SameSite=Lax`, com proteção contra CSRF nas requisições que alteram dados quando o cookie é usado. | Quando o cookie é enviado automaticamente, o navegador também pode enviá-lo em requisições de outros sites. |
+| TEC-P19 | Aceitar Bearer token no cabeçalho `Authorization` para origens separadas, com `BearerJWTAuthentication` antes da autenticação por cookie; login/cadastro devolvem `access` e `refresh` no corpo, e refresh/logout aceitam o refresh no corpo sem CSRF. | Permite frontend e API em domínios diferentes sem depender de cookies de terceiros, mantendo o fluxo `HttpOnly` para o cenário de mesma origem. |
 
 ### 4.3 Frontend e backend em desenvolvimento
 
@@ -97,11 +100,33 @@ Quando o token de acesso expirar, o sistema utilizará um token de renovação (
 
 - Usar `django-cors-headers`, liberando apenas a origem do frontend (por exemplo, `http://localhost:5173`) e habilitando o envio de credenciais.
 - Configurar a lista de origens confiáveis para o CSRF do Django.
-- No frontend, enviar todas as requisições à API com credenciais incluídas (`credentials: "include"` no `fetch`, ou `withCredentials: true` no Axios), para que o navegador envie os cookies.
+- No frontend, enviar o Bearer token no cabeçalho `Authorization` (TEC-P19), usando `credentials: "omit"` para não depender de cookies. As credenciais (`credentials: "include"` no `fetch`, ou `withCredentials: true` no Axios) permanecem permitidas para o fluxo compatível por cookie.
 
-Essas configurações vêm do `backend/.env` e do `frontend/.env`, então produção (mesma origem, via Nginx) não precisa de CORS.
+Essas configurações vêm do `backend/.env` e do `frontend/.env`, então produção (mesma origem, via Nginx) não precisa de CORS. No ambiente temporário de testes com origens separadas (seção 9.4), o CORS é obrigatório.
 
 ### 4.4 Fluxo de login e renovação
+
+**Fluxo Bearer (origens separadas e padrão do frontend):**
+
+``` mermaid
+sequenceDiagram
+    participant N as Navegador
+    participant B as Backend
+
+    N->>B: POST /api/v1/auth/login (e-mail e senha)
+    B-->>N: 200 { dados do usuário, access, refresh }
+    N->>B: Requisição autenticada (Authorization: Bearer access)
+    B-->>N: 200 OK
+    Note over N,B: Token de acesso expira
+    N->>B: Requisição autenticada
+    B-->>N: 401 Não autorizado
+    N->>B: POST /api/v1/auth/refresh { refresh }
+    B-->>N: 200 { novo access, novo refresh }
+    N->>B: Repete a requisição original com o novo access
+    B-->>N: 200 OK
+```
+
+**Fluxo por cookie `HttpOnly` (compatibilidade de mesma origem):**
 
 ``` mermaid
 sequenceDiagram
@@ -115,7 +140,7 @@ sequenceDiagram
     Note over N,B: Token de acesso expira
     N->>B: Requisição autenticada
     B-->>N: 401 Não autorizado
-    N->>B: POST /api/v1/auth/refresh (cookie de refresh)
+    N->>B: POST /api/v1/auth/refresh (cookie de refresh + X-CSRFToken)
     B-->>N: Set-Cookie: novo access (e novo refresh)
     N->>B: Repete a requisição original
     B-->>N: 200 OK
@@ -159,7 +184,7 @@ Medidas adicionais, adotadas por serem práticas básicas:
 | --- | --- |
 | Estilo | REST com JSON. |
 | Prefixo e versão | `/api/v1/`. |
-| Autenticação | Cookie `HttpOnly` (seção 4). |
+| Autenticação | Bearer token no cabeçalho `Authorization` (padrão do frontend); cookie `HttpOnly` como alternativa compatível de mesma origem (seção 4). |
 | Paginação | Em todas as listagens (RFI-003), com parâmetros `page` e `page_size`. |
 | Filtros | Por parâmetros de consulta, por exemplo `?tipo=GATO&status=PENDENTE`. |
 | Erros | Formato único: código HTTP adequado e corpo com mensagem e erros por campo (RFI-008). |
@@ -264,6 +289,7 @@ Hospedagem de produção e domínio: **a validar**.
 - A publicação parte da branch `deploy/testes`. A `main` é a branch de integração: branches `feat/*` e `fix/*` são mergeadas nela e, a cada liberação para testes, a `main` é mergeada na `deploy/testes`. Não são feitos commits diretos na `deploy/testes`.
 - A `deploy/testes` não diverge da `main` em código ou configuração; variáveis de ambiente, segredos, banco PostgreSQL e bucket S3 são definidos no painel do Render.
 - O banco PostgreSQL existente é usado pelo ambiente de testes por meio das variáveis de ambiente; não é criado um banco novo. O backend aplica as migrations ao iniciar.
+- Por causa das origens separadas entre frontend e API, o ambiente de testes usa Bearer token (TEC-P19): o login/cadastro devolve `access` e `refresh`, o frontend envia `Authorization: Bearer <access>` e a renovação envia o refresh no corpo. O fluxo por cookie `HttpOnly` permanece no código para compatibilidade.
 
 ------------------------------------------------------------------------
 
@@ -301,9 +327,9 @@ O site institucional já existe e o sistema será integrado a ele. Ainda não es
 | TEC-P01 | SeaweedFS como S3 local em desenvolvimento. | Recusada | Será usado o MinIO (seção 2.1). |
 | TEC-P02 | Versões estáveis e com suporte vigente de Python, Django e Node, fixadas. | Aceita | |
 | TEC-P03 | `djangorestframework-simplejwt` para o JWT. | Aceita | |
-| TEC-P04 | Classe de autenticação do DRF que lê o token do cookie. | Aceita | |
+| TEC-P04 | Classe de autenticação do DRF que lê o token do cookie. | Aceita | Mantida como alternativa compatível de mesma origem. |
 | TEC-P05 | Access de 15 min, *refresh* de 7 dias, com rotação e *blacklist*. | Aceita | |
-| TEC-P06 | Cookies `HttpOnly`, `Secure` e `SameSite=Lax`, com proteção CSRF. | Aceita | |
+| TEC-P06 | Cookies `HttpOnly`, `Secure` e `SameSite=Lax`, com proteção CSRF. | Aceita | CSRF exigido somente quando o cookie é usado. |
 | TEC-P06b | Proxy do Vite para `/api` em desenvolvimento. | Recusada | Evitar complexidade extra. Ver TEC-P18. |
 | TEC-P07 | Argon2 para hash de senha. | Aceita | |
 | TEC-P08 | CPF com HMAC para consulta e valor criptografado para exibição. | Aceita | |
@@ -318,6 +344,7 @@ O site institucional já existe e o sistema será integrado a ele. Ainda não es
 | TEC-P16 | Backup diário do PostgreSQL e replicação do bucket. | Recusada | Backup segue pendente (TEC-D07). |
 | TEC-P17 | Regras dos `.env`: exemplos versionados, valores compartilhados só na raiz e nenhum segredo no frontend. | Recusada | A divisão em três arquivos `.env` continua como decisão (seção 9.2). |
 | TEC-P18 | CORS com credenciais em desenvolvimento (seção 4.3). | Aguardando aceite | Consequência da recusa de TEC-P06b. |
+| TEC-P19 | Bearer token para origens separadas, mantendo o cookie `HttpOnly` como alternativa de mesma origem. | Aceita | Implementado para o ambiente temporário de testes no Render (seção 9.4). |
 
 ------------------------------------------------------------------------
 

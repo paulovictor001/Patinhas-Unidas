@@ -153,11 +153,13 @@ AUTH_USER_MODEL = 'usuarios.User'
 
 
 # Django REST Framework
-# A autenticação padrão lê o JWT do cookie HttpOnly (TEC-P04), nunca do
-# cabeçalho Authorization. O padrão de permissão é fechar por omissão; as
-# rotas públicas declaram AllowAny explicitamente.
+# O Bearer token atende origens separadas (frontend e API em domínios
+# diferentes); o cookie HttpOnly permanece como alternativa compatível para
+# a mesma origem (TEC-P04 e TEC-P19). O padrão de permissão é fechar por
+# omissão; as rotas públicas declaram AllowAny explicitamente.
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
+        'common.authentication.BearerJWTAuthentication',
         'common.authentication.CookieJWTAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
@@ -205,8 +207,9 @@ SPECTACULAR_SETTINGS = {
 
 
 # CORS e CSRF (PUP-16)
-# O frontend em desenvolvimento roda em outra origem e envia cookies, por isso
-# as credenciais são permitidas e as origens são explícitas.
+# O frontend em desenvolvimento e no ambiente de testes roda em outra origem e
+# usa Bearer token. As credenciais continuam permitidas para compatibilidade
+# com o fluxo por cookie, e as origens são explícitas.
 CORS_ALLOWED_ORIGINS = env_list(
     'CORS_ALLOWED_ORIGINS',
     'http://localhost:5173,http://127.0.0.1:5173',

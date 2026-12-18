@@ -1,4 +1,4 @@
-"""Autenticação do DRF baseada no JWT guardado em cookie ``HttpOnly``."""
+"""Autenticação do DRF baseada em JWT: Bearer e cookie ``HttpOnly``."""
 
 from django.conf import settings
 from django.middleware.csrf import CsrfViewMiddleware as CSRFCheck
@@ -28,15 +28,24 @@ def enforce_csrf(request):
 class AuthFailureHeaderAuthentication(BaseAuthentication):
     """Não autentica, mas faz o DRF responder 401 em vez de 403.
 
-    As rotas de login/refresh são públicas e não devem tentar ler um cookie
-    antigo, mas uma credencial inválida precisa retornar ``401``.
+    As rotas de login/refresh/logout são públicas e não devem tentar ler um
+    cookie antigo, mas uma credencial inválida precisa retornar ``401``.
     """
 
     def authenticate(self, request):
         return None
 
     def authenticate_header(self, request):
-        return 'Cookie'
+        return 'Bearer'
+
+
+class BearerJWTAuthentication(JWTAuthentication):
+    """Lê o token de acesso do cabeçalho ``Authorization: Bearer``.
+
+    É o transporte usado quando frontend e API ficam em origens separadas,
+    onde o cookie ``HttpOnly`` não é enviado entre sites. Não exige CSRF,
+    pois o navegador não anexa o cabeçalho automaticamente.
+    """
 
 
 class CookieJWTAuthentication(JWTAuthentication):
@@ -60,6 +69,25 @@ class CookieJWTAuthentication(JWTAuthentication):
         return 'Cookie'
 
 
+class BearerJWTAuthenticationScheme(OpenApiAuthenticationExtension):
+    """Documenta o Bearer token no schema OpenAPI."""
+
+    target_class = 'common.authentication.BearerJWTAuthentication'
+    name = 'bearerAuth'
+
+    def get_security_definition(self, auto_schema):
+        return {
+            'type': 'http',
+            'scheme': 'bearer',
+            'bearerFormat': 'JWT',
+            'description': (
+                'JWT de acesso enviado no cabeçalho Authorization: '
+                'Bearer <token>. Obtenha-o em POST /api/v1/auth/login '
+                'ou /api/v1/auth/register.'
+            ),
+        }
+
+
 class CookieJWTAuthenticationScheme(OpenApiAuthenticationExtension):
     """Documenta o cookie de acesso no schema OpenAPI."""
 
@@ -73,6 +101,8 @@ class CookieJWTAuthenticationScheme(OpenApiAuthenticationExtension):
             'name': settings.JWT_ACCESS_COOKIE_NAME,
             'description': (
                 'JWT de acesso enviado automaticamente no cookie HttpOnly. '
-                'Obtenha-o em POST /api/v1/auth/login.'
+                'Alternativa compatível para quando frontend e API '
+                'compartilham a mesma origem. Obtenha-o em '
+                'POST /api/v1/auth/login.'
             ),
         }

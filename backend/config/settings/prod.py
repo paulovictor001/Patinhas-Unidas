@@ -17,6 +17,10 @@ if SECRET_KEY == 'django-insecure-dev-only-change-me':
         'Defina DJANGO_SECRET_KEY com um valor seguro em produção.'
     )
 
+# O Render (e outros proxies reversos) encerra o TLS e informa o protocolo
+# original no cabeçalho X-Forwarded-Proto.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
 SECURE_SSL_REDIRECT = (
     os.environ.get('DJANGO_SECURE_SSL_REDIRECT', 'true').lower() == 'true'
 )

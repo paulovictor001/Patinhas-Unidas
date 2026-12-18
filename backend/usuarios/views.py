@@ -1,7 +1,8 @@
-"""Rotas base de autenticação: o cookie é o único transporte do JWT.
+"""Rotas base de autenticação: Bearer token (origens separadas) e cookies.
 
-Os endpoints de negócio e o modelo de usuário definitivo entram no épico 2;
-aqui ficam apenas login, refresh, logout e a leitura do usuário autenticado.
+Login e cadastro devolvem os tokens no corpo para o fluxo Bearer e também os
+gravam em cookies ``HttpOnly`` para o fluxo compatível de mesma origem. Refresh
+e logout aceitam o refresh token no corpo (sem CSRF) ou no cookie (com CSRF).
 """
 
 from django.conf import settings
@@ -22,19 +23,45 @@ from common.authentication import (
     enforce_csrf,
 )
 from common.cookies import clear_auth_cookies, set_auth_cookies, set_csrf_cookie
-from common.serializers import DetailSerializer
 
 from .serializers import (
+    AuthSessionSerializer,
     ContributorDetailSerializer,
     ContributorListSerializer,
     EnderecoSerializer,
     LoginSerializer,
     MeSerializer,
+    RefreshTokenRequestSerializer,
+    RefreshTokenResponseSerializer,
     RegisterSerializer,
     UserProfileSerializer,
 )
 from common.permissions import HasUserProfile
 from usuarios.models import Endereco, User
+
+
+def _session_response(user, request, status_code=status.HTTP_200_OK):
+    """Monta a resposta de sessão com tokens no corpo e em cookies HttpOnly."""
+
+    refresh = RefreshToken.for_user(user)
+    access = str(refresh.access_token)
+    refresh_token = str(refresh)
+    data = AuthSessionSerializer(
+        user,
+        context={'access': access, 'refresh': refresh_token},
+    ).data
+    response = Response(data, status=status_code)
+    set_auth_cookies(response, access, refresh_token)
+    set_csrf_cookie(response, request)
+    return response
+
+
+def _body_refresh(request):
+    """Extrai ``refresh`` do corpo, ou ``None`` quando ausente."""
+
+    if hasattr(request.data, 'get'):
+        return request.data.get('refresh')
+    return None
 
 
 class RegisterView(APIView):
@@ -43,21 +70,16 @@ class RegisterView(APIView):
 
     @extend_schema(
         tags=['Autenticação'],
-        summary='Cria uma conta de contribuinte e autentica a pessoa',
+        summary='Cria uma conta de contribuinte, autentica e devolve os tokens',
         request=RegisterSerializer,
-        responses={201: MeSerializer},
+        responses={201: AuthSessionSerializer},
         auth=[],
     )
     def post(self, request):
         serializer = RegisterSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
-
-        refresh = RefreshToken.for_user(user)
-        response = Response(MeSerializer(user).data, status=status.HTTP_201_CREATED)
-        set_auth_cookies(response, refresh.access_token, refresh)
-        set_csrf_cookie(response, request)
-        return response
+        return _session_response(user, request, status.HTTP_201_CREATED)
 
 
 class LoginView(APIView):
@@ -66,9 +88,9 @@ class LoginView(APIView):
 
     @extend_schema(
         tags=['Autenticação'],
-        summary='Autentica e grava os tokens em cookies HttpOnly',
+        summary='Autentica e devolve os tokens (corpo e cookies HttpOnly)',
         request=LoginSerializer,
-        responses={200: MeSerializer},
+        responses={200: AuthSessionSerializer},
         auth=[],
     )
     def post(self, request):
@@ -78,12 +100,7 @@ class LoginView(APIView):
         )
         serializer.is_valid(raise_exception=True)
         user = serializer.validated_data['user']
-
-        refresh = RefreshToken.for_user(user)
-        response = Response(MeSerializer(user).data)
-        set_auth_cookies(response, refresh.access_token, refresh)
-        set_csrf_cookie(response, request)
-        return response
+        return _session_response(user, request)
 
 
 class RefreshView(APIView):
@@ -93,14 +110,21 @@ class RefreshView(APIView):
     @extend_schema(
         tags=['Autenticação'],
         summary='Rotaciona o refresh token e emite um novo access',
-        request=None,
-        responses={200: DetailSerializer},
+        request=RefreshTokenRequestSerializer,
+        responses={200: RefreshTokenResponseSerializer},
         auth=[],
     )
     def post(self, request):
-        enforce_csrf(request)
+        body_refresh = _body_refresh(request)
+        from_body = body_refresh is not None
 
-        raw_refresh = request.COOKIES.get(settings.JWT_REFRESH_COOKIE_NAME)
+        if from_body:
+            raw_refresh = body_refresh
+        else:
+            raw_refresh = request.COOKIES.get(settings.JWT_REFRESH_COOKIE_NAME)
+            if raw_refresh:
+                enforce_csrf(request)
+
         if not raw_refresh:
             return Response(
                 {'detail': 'Refresh token ausente.'},
@@ -111,6 +135,9 @@ class RefreshView(APIView):
         serializer.is_valid(raise_exception=True)
         access = serializer.validated_data['access']
         refresh = serializer.validated_data.get('refresh', raw_refresh)
+
+        if from_body:
+            return Response({'access': access, 'refresh': refresh})
 
         response = Response({'detail': 'Token renovado.'})
         set_auth_cookies(response, access, refresh)
@@ -125,15 +152,21 @@ class LogoutView(APIView):
     @extend_schema(
         tags=['Autenticação'],
         summary='Invalida o refresh token e remove os cookies',
-        request=None,
+        request=RefreshTokenRequestSerializer,
         responses={204: None},
         auth=[],
     )
     def post(self, request):
-        enforce_csrf(request)
+        body_refresh = _body_refresh(request)
 
-        raw_refresh = request.COOKIES.get(settings.JWT_REFRESH_COOKIE_NAME)
-        if raw_refresh:
+        if body_refresh is not None:
+            raw_refresh = body_refresh
+        else:
+            raw_refresh = request.COOKIES.get(settings.JWT_REFRESH_COOKIE_NAME)
+            if raw_refresh:
+                enforce_csrf(request)
+
+        if raw_refresh and isinstance(raw_refresh, str):
             try:
                 RefreshToken(raw_refresh).blacklist()
             except TokenError:
@@ -147,7 +180,7 @@ class LogoutView(APIView):
 class MeView(APIView):
     @extend_schema(
         tags=['Autenticação'],
-        summary='Retorna o usuário autenticado pelo cookie',
+        summary='Retorna o usuário autenticado (Bearer ou cookie)',
         responses=MeSerializer,
     )
     def get(self, request):

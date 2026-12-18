@@ -52,7 +52,7 @@ Os apps `animais`, `adocoes` e `moderacao` concentram, respectivamente, animais/
 
 | Arquivo | Responsabilidade |
 | --- | --- |
-| `common/authentication.py` | `CookieJWTAuthentication` (lê o token do cookie) e verificação de CSRF. |
+| `common/authentication.py` | `BearerJWTAuthentication` (cabeçalho `Authorization`), `CookieJWTAuthentication` (cookie `HttpOnly`) e verificação de CSRF. |
 | `common/cookies.py` | Grava/remove os cookies `access`, `refresh` e `csrftoken`. |
 | `common/storage.py` | Storage S3 privado, chave `animais/{animal_id}/{uuid}.{ext}` e `presigned_url()`. |
 | `common/validators.py` | Validação de JPEG/PNG/WebP até 5 MB (TEC-P12). |
@@ -124,7 +124,7 @@ python manage.py test
 | --- | --- | --- |
 | `port is already allocated` | Porta em uso por outro processo | Ajuste `BACKEND_PORT`, `FRONTEND_PORT`, `POSTGRES_HOST_PORT` ou `S3_HOST_PORT` no `.env` da raiz. |
 | Backend reinicia em loop | Banco/storage ainda não saudáveis | `docker compose logs -f backend` e aguarde os healthchecks. |
-| Login retorna 401 e o cookie não aparece | `VITE_API_URL` apontando para outra origem ou `credentials` ausente | Confirme `frontend/.env` e use o cliente `src/lib/api.ts`. |
+| Login retorna 401 e a sessão não permanece | `VITE_API_URL` incorreta ou tokens bloqueados no navegador | Confirme `frontend/.env` e use o cliente `src/lib/api.ts`, que salva e envia o Bearer token. |
 | Erro de CORS/CSRF no navegador | Origem não listada | Ajuste `CORS_ALLOWED_ORIGINS` e `CSRF_TRUSTED_ORIGINS` no `.env` da raiz. |
 | Imagem não abre | URL pública em vez de pré-assinada | Use `common.storage.presigned_url(key)`. |
 
@@ -168,7 +168,7 @@ python manage.py check
 ```
 
 - O banco definitivo é o **PostgreSQL** (PUP-13); o fallback SQLite foi removido. Fora do Docker, o padrão é `localhost:5432` com as credenciais de `.env.example` — suba o serviço com `docker compose up -d db`.
-- O `manage.py` usa `config.settings.dev` por padrão; `config.settings.prod` é usado por `wsgi.py`/`asgi.py` e exige um `DJANGO_SECRET_KEY` real.
+- O `manage.py` usa `config.settings.dev` por padrão; `config.settings.prod` é usado por `wsgi.py`/`asgi.py` e pelo `Dockerfile` de produção (Render), exige um `DJANGO_SECRET_KEY` real e reconhece `X-Forwarded-Proto` atrás de proxy reverso (`SECURE_PROXY_SSL_HEADER`).
 - A API responde em `/api/v1/` e o admin em `/admin/`. A documentação fica em `/api/docs/` (Swagger) e `/api/redoc/`, com o schema em `/api/schema/` (PUP-17).
 - O `SECRET_KEY` é lido de `DJANGO_SECRET_KEY`. O `.env` do backend é carregado automaticamente por `python-dotenv` quando existe.
 - `python manage.py check_infra` verifica o banco e o bucket S3 (via Docker: `docker compose exec backend python manage.py check_infra`).
@@ -177,11 +177,11 @@ python manage.py check
 
 | Rota | Descrição |
 | --- | --- |
-| `POST /api/v1/auth/register/` | Aceita `nome`, `email` e `password`; cria apenas perfil contribuinte, autentica imediatamente e devolve os mesmos cookies do login. |
-| `POST /api/v1/auth/login/` | Aceita `email` + `password`. Grava `access` e `refresh` em cookies `HttpOnly` e devolve `csrftoken`. |
-| `POST /api/v1/auth/refresh/` | Rotaciona o refresh e emite um novo access. Exige o header `X-CSRFToken`. |
-| `POST /api/v1/auth/logout/` | Coloca o refresh na blacklist e remove os cookies. Exige `X-CSRFToken`. |
-| `GET /api/v1/auth/me/` | Retorna os dados básicos e de contato do usuário autenticado pelo cookie de acesso. |
+| `POST /api/v1/auth/register/` | Aceita `nome`, `email` e `password`; cria apenas perfil contribuinte, autentica imediatamente e devolve os dados do usuário com `access` e `refresh` no corpo e em cookies `HttpOnly`. |
+| `POST /api/v1/auth/login/` | Aceita `email` + `password`. Devolve os dados do usuário com `access` e `refresh` no corpo, grava os mesmos tokens em cookies `HttpOnly` e devolve `csrftoken`. |
+| `POST /api/v1/auth/refresh/` | Rotaciona o refresh e emite um novo access. Com `{ "refresh": "..." }` no corpo não exige CSRF e devolve o novo par `access`/`refresh`; sem corpo usa o cookie de refresh e exige `X-CSRFToken`. |
+| `POST /api/v1/auth/logout/` | Coloca o refresh na blacklist e remove os cookies. Com `{ "refresh": "..." }` no corpo não exige CSRF; sem corpo usa o cookie de refresh e exige `X-CSRFToken`. |
+| `GET /api/v1/auth/me/` | Retorna os dados básicos e de contato do usuário autenticado por Bearer token (`Authorization: Bearer <access>`) ou pelo cookie de acesso. |
 | `GET/PATCH /api/v1/users/me/` | Consulta o perfil; permite atualizar nome e telefone. E-mail e perfil são somente leitura. |
 | `GET/POST /api/v1/users/me/enderecos/` | Lista ou adiciona endereços vinculados à conta, identificados por apelido. |
 | `PATCH/DELETE /api/v1/users/me/enderecos/{id}/` | Atualiza ou exclui um endereço próprio; endereços usados por animais não podem ser excluídos. |
@@ -198,8 +198,8 @@ python manage.py check
 O frontend consulta a API ViaCEP pelo CEP para preencher logradouro, bairro, cidade e UF, permitindo completar os dados manualmente se a consulta falhar. No painel, a pessoa seleciona um endereço salvo ao cadastrar ou editar um animal. A API mantém rua, número e CEP privados; a localização pública é limitada a bairro, cidade e UF. Os endereços antigos salvos como texto no perfil são preservados pela migração como registros com apelido “Endereço cadastrado”.
 
 - Access de 15 minutos, refresh de 7 dias, com rotação e blacklist (`rest_framework_simplejwt.token_blacklist`).
-- Cookies `HttpOnly`, `SameSite=Lax` e `Secure` quando `JWT_COOKIE_SECURE=true` (forçado em `prod.py`).
-- A autenticação padrão do DRF lê apenas o cookie; o header `Authorization` não é usado.
+- O DRF tenta `BearerJWTAuthentication` (`Authorization: Bearer <access>`) e depois `CookieJWTAuthentication` (cookie `access`). O Bearer não exige CSRF; o fluxo por cookie exige `X-CSRFToken` em métodos de escrita e é mantido para compatibilidade de mesma origem e testes.
+- Cookies `HttpOnly`, `SameSite=Lax` e `Secure` quando `JWT_COOKIE_SECURE=true` (forçado em `prod.py`). Em origens separadas (Render), o frontend usa apenas Bearer token com `credentials: "omit"`.
 - O frontend pode chamar `auth.register({ nome, email, password })` em `src/lib/auth.ts`; o endpoint rejeita e-mail inválido ou duplicado e campos de privilégio administrativo.
 - `common.permissions` fornece `IsAuthenticatedUser`, `HasUserProfile` (configurado por `allowed_profiles`) e `IsResourceOwnerOrAdminReadOnly` (proprietário opera; administrador lê recursos de terceiros). Configure `owner_field` na view se o campo de propriedade não se chamar `usuario`.
 
@@ -227,9 +227,10 @@ npm run check    # lint + build (use antes de abrir um PR)
 `src/lib/api.ts` é o único ponto de acesso à API:
 
 - lê a URL base de `VITE_API_URL` (padrão `http://localhost:8000/api/v1`);
-- envia `credentials: "include"` em todas as requisições, então os cookies `HttpOnly` de autenticação vão junto;
-- em métodos de escrita, envia `X-CSRFToken` lido do cookie `csrftoken`;
-- em um `401`, tenta `POST /auth/refresh/` uma vez e repete a requisição original;
+- lê o access token de `src/lib/tokenStore.ts` (`localStorage`, chaves `patinhas:access` e `patinhas:refresh`) e envia `Authorization: Bearer <access>`;
+- usa `credentials: "omit"`, sem depender de cookies entre origens;
+- em um `401`, envia o refresh token salvo no corpo de `POST /auth/refresh/` uma vez, salva o par rotacionado e repete a requisição original;
+- o logout envia o refresh token no corpo e limpa os tokens locais;
 - normaliza os erros em `ApiError` (`status`, `message`, `fieldErrors`).
 
 ```ts
@@ -244,7 +245,7 @@ try {
 }
 ```
 
-As rotas do site ficam em `src/lib/routes.ts`: `/entrar`, `/cadastro`, `/conta/perfil`, `/admin/contribuintes`, `/admin/contribuintes/:id` e os caminhos de cadastro/edição de animais. O `AuthProvider` restaura a sessão ao abrir o site e `RequireAuth` protege as áreas privadas.
+As rotas do site ficam em `src/lib/routes.ts`: `/entrar`, `/cadastro`, `/conta/perfil`, `/admin/contribuintes`, `/admin/contribuintes/:id` e os caminhos de cadastro/edição de animais. O `AuthProvider` restaura a sessão ao abrir o site quando há refresh token salvo, e `RequireAuth` protege as áreas privadas.
 
 O formulário de animais (`/minha-conta/animais/novo` e `/minha-conta/animais/:id/editar`) envia os dados a `/meus-animais/` e a foto a `/meus-animais/{id}/fotos/`. É necessário selecionar um endereço salvo na própria conta. A vitrine carrega animais aprovados de `/animais/`; rua, número e CEP permanecem privados e somente bairro, cidade e UF aparecem na localização.
 
@@ -275,6 +276,7 @@ Copy-Item frontend/.env.example frontend/.env
 - `main` é a branch de integração: crie branches `feat/*` ou `fix/*`, mergeie na `main` e valide antes de liberar para testes.
 - `deploy/testes` é a branch do ambiente temporário de testes no Render. Ela não recebe commits diretos: é atualizada somente por merge da `main`.
 - O Render hospeda dois serviços Docker separados a partir da `deploy/testes` — frontend e API, cada um com sua própria URL `onrender.com` —, sem proxy/Nginx. Configure `VITE_API_URL` no serviço do frontend apontando para a URL pública da API com `/api/v1`, além das variáveis de banco, storage, `DJANGO_*`, CORS/CSRF e JWT no serviço da API.
+- Como frontend e API ficam em origens diferentes, o cliente usa Bearer token no cabeçalho `Authorization`; inclua a origem exata do frontend em `CORS_ALLOWED_ORIGINS` e `CSRF_TRUSTED_ORIGINS` (o CORS do `django-cors-headers` já permite o cabeçalho `authorization`).
 - Variáveis de ambiente, segredos, banco PostgreSQL e bucket S3 ficam no painel do Render; a branch não diverge da `main` em código ou configuração e não guarda segredos.
 - O banco PostgreSQL existente é usado pelo ambiente de testes; não crie um banco novo ao publicar. O backend aplica as migrations ao iniciar.
 

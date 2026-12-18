@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ApiError } from "./api";
 import { auth, type AuthUser } from "./auth";
 import { AuthContext, type AuthContextValue } from "./authContext";
+import { clearTokens, getRefreshToken } from "./tokenStore";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => Boolean(getRefreshToken()));
 
   const refreshUser = async () => {
     try {
@@ -20,6 +21,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
+    if (!getRefreshToken()) {
+      clearTokens();
+      return () => { active = false; };
+    }
     auth.me()
       .then((current) => { if (active) setUser(current); })
       .catch(() => { if (active) setUser(null); })
@@ -41,8 +46,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return current;
     },
     logout: async () => {
-      await auth.logout();
-      setUser(null);
+      try {
+        await auth.logout();
+      } finally {
+        setUser(null);
+      }
     },
     refreshUser,
   }), [user, loading]);

@@ -169,6 +169,138 @@ class AuthCookieTests(TestCase):
         self.assertEqual(response.status_code, 401)
 
 
+class AuthBearerTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email='bearer@example.com',
+            nome='Pessoa Bearer',
+            password='senha-forte-123',
+        )
+        self.client = APIClient(enforce_csrf_checks=True)
+
+    def login_tokens(self, email='bearer@example.com'):
+        response = self.client.post(
+            '/api/v1/auth/login/',
+            {'email': email, 'password': 'senha-forte-123'},
+            format='json',
+        )
+        self.assertEqual(response.status_code, 200)
+        return response.data['access'], response.data['refresh']
+
+    def bearer_client(self, access):
+        client = APIClient(enforce_csrf_checks=True)
+        client.credentials(HTTP_AUTHORIZATION=f'Bearer {access}')
+        return client
+
+    def test_login_devolve_tokens_no_corpo_e_cookies(self):
+        response = self.client.post(
+            '/api/v1/auth/login/',
+            {'email': 'bearer@example.com', 'password': 'senha-forte-123'},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['email'], 'bearer@example.com')
+        self.assertTrue(response.data['access'])
+        self.assertTrue(response.data['refresh'])
+        self.assertIn('access', response.cookies)
+        self.assertIn('refresh', response.cookies)
+
+    def test_cadastro_devolve_tokens_no_corpo(self):
+        response = self.client.post(
+            '/api/v1/auth/register/',
+            {
+                'nome': 'Novo Bearer',
+                'email': 'novo-bearer@example.com',
+                'password': 'senha-forte-123',
+            },
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.data['access'])
+        self.assertTrue(response.data['refresh'])
+        current = self.bearer_client(response.data['access']).get('/api/v1/auth/me/')
+        self.assertEqual(current.status_code, 200)
+        self.assertEqual(current.data['email'], 'novo-bearer@example.com')
+
+    def test_bearer_autentica_sem_cookie_e_sem_csrf(self):
+        access, _ = self.login_tokens()
+        client = self.bearer_client(access)
+
+        me = client.get('/api/v1/auth/me/')
+        profile = client.patch('/api/v1/users/me/', {'nome': 'Nome Atualizado'}, format='json')
+
+        self.assertEqual(me.status_code, 200)
+        self.assertEqual(me.data['email'], 'bearer@example.com')
+        self.assertEqual(profile.status_code, 200)
+        self.assertEqual(profile.data['nome'], 'Nome Atualizado')
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.nome, 'Nome Atualizado')
+
+    def test_bearer_invalido_retorna_401(self):
+        response = self.bearer_client('token-invalido').get('/api/v1/auth/me/')
+
+        self.assertEqual(response.status_code, 401)
+
+    def test_bearer_tem_precedencia_sobre_cookie(self):
+        other = User.objects.create_user(
+            email='outra@example.com',
+            nome='Outra Pessoa',
+            password='senha-forte-123',
+        )
+        token = str(RefreshToken.for_user(other).access_token)
+        self.login_tokens()
+
+        response = self.bearer_client(token).get('/api/v1/auth/me/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['email'], 'outra@example.com')
+
+    def test_refresh_no_corpo_nao_exige_csrf_e_rotaciona(self):
+        _, previous_refresh = self.login_tokens()
+        client = APIClient(enforce_csrf_checks=True)
+
+        response = client.post(
+            '/api/v1/auth/refresh/',
+            {'refresh': previous_refresh},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.data['access'])
+        self.assertNotEqual(response.data['refresh'], previous_refresh)
+        with self.assertRaises(TokenError):
+            RefreshToken(previous_refresh).check_blacklist()
+        me = self.bearer_client(response.data['access']).get('/api/v1/auth/me/')
+        self.assertEqual(me.status_code, 200)
+
+    def test_logout_no_corpo_nao_exige_csrf_e_invalida_refresh(self):
+        _, refresh = self.login_tokens()
+        client = APIClient(enforce_csrf_checks=True)
+
+        response = client.post(
+            '/api/v1/auth/logout/',
+            {'refresh': refresh},
+            format='json',
+        )
+
+        self.assertEqual(response.status_code, 204)
+        with self.assertRaises(TokenError):
+            RefreshToken(refresh).check_blacklist()
+
+    def test_cors_permite_cabecalho_authorization(self):
+        response = self.client.options(
+            '/api/v1/auth/me/',
+            HTTP_ORIGIN='http://localhost:5173',
+            HTTP_ACCESS_CONTROL_REQUEST_METHOD='GET',
+            HTTP_ACCESS_CONTROL_REQUEST_HEADERS='authorization',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('authorization', response['Access-Control-Allow-Headers'].lower())
+
+
 class UserModelTests(TestCase):
     def test_password_is_hashed_and_optional_profile_fields_default(self):
         user = User.objects.create_user('pessoa@example.com', 'Pessoa', 'senha-123')

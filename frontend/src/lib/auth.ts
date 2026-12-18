@@ -1,12 +1,18 @@
 /**
  * Operações de autenticação da API (PUP-18).
  *
- * O token nunca aparece no JavaScript: o backend grava `access` e `refresh`
- * em cookies `HttpOnly`. Basta chamar estas funções com o cliente HTTP, que
- * já envia as credenciais e o token CSRF.
+ * O login e o cadastro devolvem `access` e `refresh`; o par é salvo em
+ * `lib/tokenStore.ts` e enviado pelo cliente HTTP como Bearer token. O backend
+ * continua aceitando o fluxo por cookies `HttpOnly` para compatibilidade.
  */
 
-import { apiRequest } from "./api";
+import { ApiError, apiRequest } from "./api";
+import {
+  clearTokens,
+  getRefreshToken,
+  saveTokens,
+  type TokenPair,
+} from "./tokenStore";
 
 export interface AuthUser {
   id: number;
@@ -67,42 +73,69 @@ export interface RegisterData extends LoginCredentials {
   nome: string;
 }
 
-export interface RefreshResponse {
-  detail: string;
+type AuthResponse = AuthUser & TokenPair;
+
+function startSession(response: AuthResponse): AuthUser {
+  if (!response.access || !response.refresh) {
+    clearTokens();
+    throw new ApiError(500, "Resposta de autenticação inválida.");
+  }
+  const { access, refresh, ...user } = response;
+  saveTokens({ access, refresh });
+  return user;
 }
 
 export const auth = {
-  /** Cria uma conta de contribuinte e grava os cookies de autenticação. */
-  register: (data: RegisterData) =>
-    apiRequest<AuthUser>("/auth/register/", {
+  /** Cria uma conta de contribuinte e inicia a sessão Bearer. */
+  register: async (data: RegisterData) => {
+    const response = await apiRequest<AuthResponse>("/auth/register/", {
       method: "POST",
       body: data,
       skipAuthRetry: true,
-    }),
+    });
+    return startSession(response);
+  },
 
-  /** Autentica e grava os cookies de acesso e refresh. */
-  login: (credentials: LoginCredentials) =>
-    apiRequest<AuthUser>("/auth/login/", {
+  /** Autentica e inicia a sessão Bearer com o par de tokens. */
+  login: async (credentials: LoginCredentials) => {
+    const response = await apiRequest<AuthResponse>("/auth/login/", {
       method: "POST",
       body: credentials,
       skipAuthRetry: true,
-    }),
+    });
+    return startSession(response);
+  },
 
-  /** Renova o access token usando o cookie de refresh. */
-  refresh: () =>
-    apiRequest<RefreshResponse>("/auth/refresh/", {
+  /** Renova o par de tokens usando o refresh token salvo. */
+  refresh: async () => {
+    const refresh = getRefreshToken();
+    if (!refresh) return null;
+    const tokens = await apiRequest<TokenPair>("/auth/refresh/", {
       method: "POST",
+      body: { refresh },
       skipAuthRetry: true,
-    }),
+    });
+    saveTokens(tokens);
+    return tokens;
+  },
 
-  /** Invalida o refresh token e remove os cookies. */
-  logout: () =>
-    apiRequest<void>("/auth/logout/", {
-      method: "POST",
-      skipAuthRetry: true,
-    }),
+  /** Invalida o refresh token no servidor e limpa os tokens locais. */
+  logout: async () => {
+    const refresh = getRefreshToken();
+    try {
+      if (refresh) {
+        await apiRequest<void>("/auth/logout/", {
+          method: "POST",
+          body: { refresh },
+          skipAuthRetry: true,
+        });
+      }
+    } finally {
+      clearTokens();
+    }
+  },
 
-  /** Retorna o usuário autenticado pelo cookie de acesso. */
+  /** Retorna o usuário autenticado pelo Bearer token. */
   me: () => apiRequest<AuthUser>("/auth/me/"),
   profile: () => apiRequest<AuthUser>("/users/me/"),
   updateProfile: (data: UserProfileUpdate) =>

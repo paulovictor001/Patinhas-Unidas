@@ -72,7 +72,7 @@ class MeSerializer(serializers.ModelSerializer):
 
     tem_endereco = serializers.SerializerMethodField()
 
-    def get_tem_endereco(self, user):
+    def get_tem_endereco(self, user) -> bool:
         return user.enderecos.exists()
 
     class Meta:
@@ -81,12 +81,54 @@ class MeSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class AuthSessionSerializer(MeSerializer):
+    """Resposta de login/cadastro: dados do usuário e tokens JWT.
+
+    Os tokens ficam no corpo para o fluxo Bearer (origens separadas) e
+    também são gravados em cookies ``HttpOnly`` para o fluxo compatível.
+    """
+
+    access = serializers.SerializerMethodField()
+    refresh = serializers.SerializerMethodField()
+
+    class Meta(MeSerializer.Meta):
+        fields = MeSerializer.Meta.fields + ('access', 'refresh')
+
+    def get_access(self, user) -> str:
+        return self.context['access']
+
+    def get_refresh(self, user) -> str:
+        return self.context['refresh']
+
+
+class RefreshTokenRequestSerializer(serializers.Serializer):
+    """Refresh token opcional no corpo; sem ele, a API usa o cookie HttpOnly."""
+
+    refresh = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        write_only=True,
+        help_text=(
+            'Refresh token retornado no login. Quando omitido, a API lê o '
+            'cookie HttpOnly e exige CSRF em métodos de escrita.'
+        ),
+    )
+
+
+class RefreshTokenResponseSerializer(serializers.Serializer):
+    """Resposta de renovação: tokens no corpo (Bearer) ou detalhe (cookie)."""
+
+    detail = serializers.CharField(required=False)
+    access = serializers.CharField(required=False)
+    refresh = serializers.CharField(required=False)
+
+
 class UserProfileSerializer(serializers.ModelSerializer):
     """Permite editar somente os dados de contato do próprio usuário."""
 
     tem_endereco = serializers.SerializerMethodField()
 
-    def get_tem_endereco(self, user):
+    def get_tem_endereco(self, user) -> bool:
         return user.enderecos.exists()
 
     class Meta:

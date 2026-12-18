@@ -2,17 +2,24 @@
  * Cliente HTTP único para a API (PUP-18).
  *
  * - A URL base vem de `VITE_API_URL` (`frontend/.env`).
- * - Todas as requisições usam `credentials: "include"` para que o navegador
- *   envie o cookie `HttpOnly` de autenticação (TEC-P04 e TEC-P06b).
- * - Métodos que alteram dados enviam `X-CSRFToken` lido do cookie `csrftoken`.
- * - Quando o access token expira, o cliente tenta `POST /auth/refresh/` uma
- *   vez e repete a requisição original.
+ * - A autenticação usa Bearer token no cabeçalho `Authorization` (TEC-P19),
+ *   com `credentials: "omit"` para não depender de cookies entre origens.
+ * - Quando o access token expira, o cliente envia o refresh token salvo em
+ *   `POST /auth/refresh/`, guarda o novo par e repete a requisição original.
  * - Erros da API são normalizados em `ApiError` (mensagem + erros por campo),
  *   conforme o formato único do documento 04 (seção 6).
  *
  * Use `apiRequest` (ou os atalhos de `api`) nas novas áreas. A exceção é a
  * consulta pública do ViaCEP, encapsulada em `lib/viacep.ts`.
  */
+
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  saveTokens,
+  type TokenPair,
+} from "./tokenStore";
 
 const DEFAULT_API_URL = "http://localhost:8000/api/v1";
 
@@ -72,7 +79,6 @@ export class ApiError extends Error {
   }
 }
 
-const UNSAFE_METHODS: HttpMethod[] = ["POST", "PUT", "PATCH", "DELETE"];
 const AUTH_PATHS = ["/auth/login/", "/auth/logout/", "/auth/refresh/"];
 
 function endpoint(path: string) {
@@ -92,28 +98,18 @@ function buildUrl(path: string, query?: QueryParams) {
   return `${API_URL}${endpoint(path)}${searchString ? `?${searchString}` : ""}`;
 }
 
-function readCookie(name: string): string | null {
-  const prefix = `${name}=`;
-  const entry = document.cookie
-    .split("; ")
-    .find((item) => item.startsWith(prefix));
-  return entry ? decodeURIComponent(entry.slice(prefix.length)) : null;
-}
-
-function buildHeaders(method: HttpMethod, body: unknown, extra?: Record<string, string>) {
+function buildHeaders(body: unknown, extra?: Record<string, string>) {
   const headers = new Headers(extra);
   headers.set("Accept", "application/json");
+
+  const accessToken = getAccessToken();
+  if (accessToken) {
+    headers.set("Authorization", `Bearer ${accessToken}`);
+  }
 
   // `FormData` define o próprio Content-Type (com boundary); não sobrescreva.
   if (body !== undefined && !(body instanceof FormData)) {
     headers.set("Content-Type", "application/json");
-  }
-
-  if (UNSAFE_METHODS.includes(method)) {
-    const csrfToken = readCookie("csrftoken");
-    if (csrfToken) {
-      headers.set("X-CSRFToken", csrfToken);
-    }
   }
 
   return headers;
@@ -156,13 +152,13 @@ function normalizeErrors(payload: unknown) {
 
 async function send(path: string, options: RequestOptions): Promise<Response> {
   const method = options.method ?? "GET";
-  const headers = buildHeaders(method, options.body, options.headers);
+  const headers = buildHeaders(options.body, options.headers);
 
   const init: RequestInit = {
     method,
     headers,
-    // Envia e aceita os cookies de autenticação e o cookie CSRF.
-    credentials: "include",
+    // A autenticação vai no cabeçalho Authorization; não depende de cookies.
+    credentials: "omit",
     signal: options.signal,
   };
 
@@ -217,11 +213,33 @@ let refreshPromise: Promise<boolean> | null = null;
 /** Renova a sessão uma única vez, mesmo com requisições concorrentes. */
 function renewSession(): Promise<boolean> {
   if (!refreshPromise) {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) {
+      clearTokens();
+      return Promise.resolve(false);
+    }
+
     refreshPromise = send("/auth/refresh/", {
       method: "POST",
+      body: { refresh: refreshToken },
       skipAuthRetry: true,
     })
-      .then((response) => response.ok)
+      .then(async (response) => {
+        if (!response.ok) {
+          if (response.status === 400 || response.status === 401) {
+            clearTokens();
+          }
+          return false;
+        }
+
+        const tokens = (await response.json()) as Partial<TokenPair>;
+        if (!tokens.access || !tokens.refresh) {
+          clearTokens();
+          return false;
+        }
+        saveTokens({ access: tokens.access, refresh: tokens.refresh });
+        return true;
+      })
       .catch(() => false)
       .finally(() => {
         refreshPromise = null;
