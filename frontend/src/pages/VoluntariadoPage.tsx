@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import PageHero from "../components/PageHero";
 import { paginaVoluntariado } from "../data/content";
 import { useSiteContent, whatsappVoluntariadoUrl } from "../lib/useSiteContent";
+import { useToast } from "../lib/useToast";
 
 const inputClass =
   "w-full rounded-xl border border-marrom/20 bg-branco px-4 py-2.5 text-sm text-preto placeholder:text-preto/40 focus:border-terracota focus:outline-none focus:ring-2 focus:ring-terracota/20";
@@ -38,6 +39,7 @@ function CheckIcon({ className = "h-3 w-3" }: { className?: string }) {
 }
 
 export default function VoluntariadoPage() {
+  const { notify } = useToast();
   const { contato } = useSiteContent();
   const texto = paginaVoluntariado;
   const [nome, setNome] = useState("");
@@ -55,7 +57,9 @@ export default function VoluntariadoPage() {
       dias: dias.trim(),
       horarios: horarios.trim(),
     });
-    window.open(url, "_blank", "noopener,noreferrer");
+    const whatsappWindow = window.open(url, "_blank", "noopener,noreferrer");
+    if (whatsappWindow) notify("success", "Inscrição preparada no WhatsApp. Revise e envie por lá.");
+    else notify("warning", "O navegador bloqueou a abertura do WhatsApp. Permita pop-ups e tente novamente.");
   }
 
   return (

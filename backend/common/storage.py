@@ -21,6 +21,11 @@ class PrivateMediaStorage(S3Storage):
     querystring_auth = True
     file_overwrite = False
 
+    def generate_filename(self, filename):
+        """Mantém a chave sempre com ``/``, mesmo quando gerada no Windows."""
+
+        return super().generate_filename(filename).replace('\\', '/')
+
 
 def animal_photo_key(animal_id, filename):
     """Gera a chave ``animais/{animal_id}/{uuid}.{ext}`` (TEC-P12b)."""

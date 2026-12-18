@@ -1,5 +1,6 @@
 from django.contrib.auth import authenticate, get_user_model
 from django.contrib.auth.password_validation import validate_password
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from rest_framework.exceptions import AuthenticationFailed
 
@@ -104,6 +105,38 @@ class ContributorListSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ('id', 'nome', 'email', 'telefone', 'date_joined')
+
+
+class ContributorDetailSerializer(ContributorListSerializer):
+    """Dados do contribuinte e um resumo dos animais que ele cadastrou."""
+
+    quantidade_animais = serializers.SerializerMethodField()
+    quantidade_animais_pendentes = serializers.SerializerMethodField()
+
+    class Meta(ContributorListSerializer.Meta):
+        fields = ContributorListSerializer.Meta.fields + (
+            'quantidade_animais',
+            'quantidade_animais_pendentes',
+        )
+
+    def _animais_nao_removidos(self, contributor):
+        from animais.models import Animal
+
+        return contributor.animais.exclude(
+            status_publicacao=Animal.StatusPublicacao.REMOVIDO,
+        )
+
+    @extend_schema_field(serializers.IntegerField)
+    def get_quantidade_animais(self, contributor):
+        return self._animais_nao_removidos(contributor).count()
+
+    @extend_schema_field(serializers.IntegerField)
+    def get_quantidade_animais_pendentes(self, contributor):
+        from animais.models import Animal
+
+        return self._animais_nao_removidos(contributor).filter(
+            status_cadastro=Animal.Status.AGUARDANDO_APROVACAO,
+        ).count()
 
 
 class EnderecoSerializer(serializers.ModelSerializer):

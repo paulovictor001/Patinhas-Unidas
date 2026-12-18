@@ -186,9 +186,14 @@ python manage.py check
 | `GET/POST /api/v1/users/me/enderecos/` | Lista ou adiciona endereços vinculados à conta, identificados por apelido. |
 | `PATCH/DELETE /api/v1/users/me/enderecos/{id}/` | Atualiza ou exclui um endereço próprio; endereços usados por animais não podem ser excluídos. |
 | `GET /api/v1/admin/contribuintes/` | Lista contribuintes em páginas (`page`, `page_size`); somente administradores. |
+| `GET /api/v1/admin/contribuintes/{id}/` | Detalhe do contribuinte com a contagem de animais e de cadastros pendentes; somente administradores. |
+| `GET /api/v1/admin/contribuintes/{id}/animais/` | Lista os animais do contribuinte (sem os removidos), com foto principal e última análise; somente leitura. |
 | `GET /api/v1/animais/` | Lista animais aprovados; a localização pública contém apenas bairro, cidade e UF. |
-| `GET/POST /api/v1/meus-animais/`, `GET/PATCH /api/v1/meus-animais/{id}/` | Lista, cadastra ou atualiza animais próprios e associa um endereço salvo. |
-| `POST /api/v1/meus-animais/{id}/fotos/` | Envia foto privada do animal (JPEG/PNG/WebP, até 5 MB). |
+| `GET/POST /api/v1/meus-animais/`, `GET/PATCH/DELETE /api/v1/meus-animais/{id}/` | Lista, cadastra, atualiza ou exclui (marca `REMOVIDO`) animais próprios e associa um endereço salvo. |
+| `GET/POST /api/v1/meus-animais/{id}/fotos/`, `PATCH/DELETE /api/v1/meus-animais/{id}/fotos/{foto_id}/`, `PUT /api/v1/meus-animais/{id}/fotos/ordem/` | Gerencia as fotos privadas do animal (JPEG/PNG/WebP, até 5 MB), a foto principal e a ordem de exibição. |
+| `GET /api/v1/admin/animais/`, `GET /api/v1/admin/animais/administrativos/`, `GET /api/v1/admin/animais/{id}/` | Consulta administrativa de animais com origem do cadastro, foto principal e histórico; somente leitura para animais de terceiros. |
+| `GET /api/v1/admin/animais/pendentes/`, `POST /api/v1/admin/animais/{id}/aprovar/`, `POST /api/v1/admin/animais/{id}/rejeitar/` | Fila de aprovação e decisão sobre cadastros pendentes de contribuintes. |
+| `POST /api/v1/admin/animais/{id}/ocultar/`, `POST /api/v1/admin/animais/{id}/reexibir/`, `POST /api/v1/admin/animais/{id}/remover/` | Moderação de anúncios aprovados com justificativa obrigatória e histórico em `moderacoes_animais`. |
 
 O frontend consulta a API ViaCEP pelo CEP para preencher logradouro, bairro, cidade e UF, permitindo completar os dados manualmente se a consulta falhar. No painel, a pessoa seleciona um endereço salvo ao cadastrar ou editar um animal. A API mantém rua, número e CEP privados; a localização pública é limitada a bairro, cidade e UF. Os endereços antigos salvos como texto no perfil são preservados pela migração como registros com apelido “Endereço cadastrado”.
 
@@ -204,7 +209,7 @@ O frontend consulta a API ViaCEP pelo CEP para preencher logradouro, bairro, cid
 - Chave no formato `animais/{animal_id}/{uuid}.{ext}` (`animal_photo_upload_to`) e validação de JPEG/PNG/WebP até 5 MB (`validate_image_file`).
 - Em código, use `common.storage.presigned_url(key)` em vez de `file.url`; a expiração padrão é `S3_PRESIGN_EXPIRE=900` segundos.
 - Comandos: `python manage.py ensure_bucket` (cria o bucket) e `python manage.py storage_smoke_test` (upload privado + leitura pré-assinada).
-- `python manage.py test` cobre autenticação e helpers de storage; `python manage.py spectacular --file schema.yml --validate` gera e valida o OpenAPI.
+- `python manage.py test` cobre autenticação, helpers de storage e o fluxo ponta a ponta da vitrine pública (`backend/animais/test_showcase_integration.py`); `python manage.py spectacular --file schema.yml --validate` gera e valida o OpenAPI.
 
 ## Frontend
 
@@ -239,7 +244,7 @@ try {
 }
 ```
 
-As rotas do site ficam em `src/lib/routes.ts`: `/entrar`, `/cadastro`, `/conta/perfil`, `/admin/contribuintes` e os caminhos de cadastro/edição de animais. O `AuthProvider` restaura a sessão ao abrir o site e `RequireAuth` protege as áreas privadas.
+As rotas do site ficam em `src/lib/routes.ts`: `/entrar`, `/cadastro`, `/conta/perfil`, `/admin/contribuintes`, `/admin/contribuintes/:id` e os caminhos de cadastro/edição de animais. O `AuthProvider` restaura a sessão ao abrir o site e `RequireAuth` protege as áreas privadas.
 
 O formulário de animais (`/minha-conta/animais/novo` e `/minha-conta/animais/:id/editar`) envia os dados a `/meus-animais/` e a foto a `/meus-animais/{id}/fotos/`. É necessário selecionar um endereço salvo na própria conta. A vitrine carrega animais aprovados de `/animais/`; rua, número e CEP permanecem privados e somente bairro, cidade e UF aparecem na localização.
 

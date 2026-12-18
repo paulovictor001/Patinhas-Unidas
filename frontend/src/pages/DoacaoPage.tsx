@@ -3,6 +3,7 @@ import PageHero from "../components/PageHero";
 import SectionHeading from "../components/SectionHeading";
 import { useSiteContent } from "../lib/useSiteContent";
 import ComoUtilizamos from "../sections/ComoUtilizamos";
+import { useToast } from "../lib/useToast";
 
 function PawIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -18,15 +19,18 @@ function PawIcon({ className = "h-5 w-5" }: { className?: string }) {
 
 export default function DoacaoPage() {
   const [copiado, setCopiado] = useState(false);
+  const { notify } = useToast();
   const { contato, passosDoacao, paginaDoacao, comoUtilizamos } = useSiteContent();
 
   async function copiarPix(): Promise<void> {
     try {
       await navigator.clipboard.writeText(contato.pixChave);
       setCopiado(true);
+      notify("success", "Chave Pix copiada.");
       window.setTimeout(() => setCopiado(false), 2000);
     } catch {
       setCopiado(false);
+      notify("error", "Não foi possível copiar a chave Pix. Selecione e copie manualmente.");
     }
   }
 

@@ -6,6 +6,7 @@ import { auth, type UserProfileUpdate } from "../lib/auth";
 import { routes } from "../lib/routes";
 import { useAuth } from "../lib/useAuth";
 import AddressManager from "../components/AddressManager";
+import { useToast } from "../lib/useToast";
 
 export default function ProfileEditPage() {
   const { user, refreshUser } = useAuth();
@@ -13,6 +14,7 @@ export default function ProfileEditPage() {
   const isAdminPanel = user?.perfil === "ADMINISTRADOR" || isAdminPath;
   const profileRoute = isAdminPanel ? routes.adminProfile : routes.profile;
   const navigate = useNavigate();
+  const { notify } = useToast();
   const [values, setValues] = useState<UserProfileUpdate>({ nome: "", telefone: "" });
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState("");
@@ -32,8 +34,10 @@ export default function ProfileEditPage() {
     try {
       await auth.updateProfile(values);
       await refreshUser();
+      notify("success", "Seus dados foram atualizados.");
       navigate(profileRoute, { state: { message: "Seus dados foram atualizados." } });
     } catch (error) {
+      notify("error", error instanceof ApiError ? error.message : "Não foi possível salvar. Tente novamente.");
       if (error instanceof ApiError) { setErrors(error.fieldErrors); setMessage(error.message); }
       else setMessage("Não foi possível salvar. Tente novamente.");
     } finally { setSaving(false); }
@@ -62,7 +66,7 @@ export default function ProfileEditPage() {
             <Link to={profileRoute} className="rounded-full px-5 py-3 font-semibold text-marrom hover:bg-creme">Cancelar</Link>
           </div>
         </form>
-        <div className="mt-8 rounded-2xl border border-marrom/10 bg-branco p-6 sm:p-9">
+        <div id="enderecos" className="mt-8 scroll-mt-6 rounded-2xl border border-marrom/10 bg-branco p-6 sm:p-9">
           <AddressManager onChange={() => { void refreshUser(); }} />
         </div>
       </div>

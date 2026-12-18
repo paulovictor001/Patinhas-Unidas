@@ -1,14 +1,18 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useLocation } from "react-router";
 import { MapPin, Pencil, Plus, Trash2, X } from "lucide-react";
 import { ApiError } from "../lib/api";
 import { auth, type Address, type AddressInput } from "../lib/auth";
-import { lookupViaCep } from "../lib/viacep";
+import { formatCep, lookupViaCep } from "../lib/viacep";
+import { useToast } from "../lib/useToast";
 
 const emptyAddress: AddressInput = {
   apelido: "", cep: "", logradouro: "", numero: "", bairro: "", cidade: "", uf: "", complemento: "",
 };
 
 export default function AddressManager({ onChange }: { onChange?: () => void }) {
+  const { notify } = useToast();
+  const { hash } = useLocation();
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -42,6 +46,19 @@ export default function AddressManager({ onChange }: { onChange?: () => void }) 
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (hash !== "#enderecos") return;
+    setEditingId(null);
+    setValues(emptyAddress);
+    setFieldErrors({});
+    setCepStatus("");
+    setFormOpen(true);
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById("address-apelido")?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [hash]);
+
   function openNew() {
     setEditingId(null);
     setValues(emptyAddress);
@@ -52,14 +69,15 @@ export default function AddressManager({ onChange }: { onChange?: () => void }) 
 
   function openEdit(address: Address) {
     setEditingId(address.id);
-    setValues({ ...address });
+    setValues({ ...address, cep: formatCep(address.cep) });
     setFieldErrors({});
     setCepStatus("");
     setFormOpen(true);
   }
 
   function update(field: keyof AddressInput, value: string) {
-    setValues((current) => ({ ...current, [field]: value }));
+    const nextValue = field === "cep" ? formatCep(value) : value;
+    setValues((current) => ({ ...current, [field]: nextValue }));
     setFieldErrors((current) => ({ ...current, [field]: [] }));
   }
 
@@ -92,10 +110,12 @@ export default function AddressManager({ onChange }: { onChange?: () => void }) 
     try {
       if (editingId) await auth.updateAddress(editingId, values);
       else await auth.createAddress(values);
+      notify("success", editingId ? "Endereço atualizado." : "Endereço cadastrado.");
       setFormOpen(false);
       await loadAddresses();
       onChange?.();
     } catch (reason) {
+      notify("error", reason instanceof ApiError ? reason.message : "Não foi possível salvar o endereço.");
       if (reason instanceof ApiError) {
         setFieldErrors(reason.fieldErrors);
         setError(reason.message);
@@ -106,13 +126,18 @@ export default function AddressManager({ onChange }: { onChange?: () => void }) 
   }
 
   async function remove(address: Address) {
-    if (!window.confirm(`Excluir o endereço “${address.apelido}”?`)) return;
+    if (!window.confirm(`Tem certeza de que deseja excluir o endereço “${address.apelido}”? Essa ação não pode ser desfeita.`)) {
+      notify("info", "Exclusão cancelada.");
+      return;
+    }
     setError("");
     try {
       await auth.deleteAddress(address.id);
+      notify("success", "Endereço excluído.");
       await loadAddresses();
       onChange?.();
     } catch (reason) {
+      notify("error", reason instanceof ApiError ? reason.message : "Não foi possível excluir o endereço.");
       setError(reason instanceof ApiError ? reason.message : "Não foi possível excluir o endereço.");
     }
   }
@@ -121,7 +146,7 @@ export default function AddressManager({ onChange }: { onChange?: () => void }) 
   const field = (name: keyof AddressInput, label: string, options: { required?: boolean; autoComplete?: string; inputMode?: "text" | "numeric" } = {}) => (
     <label className="block space-y-1.5 text-sm font-bold text-marrom" key={name}>
       {label}
-      <input id={`address-${name}`} className={inputClass} value={values[name]} required={options.required} autoComplete={options.autoComplete} inputMode={options.inputMode} aria-invalid={Boolean(fieldErrors[name]?.length)} aria-describedby={fieldErrors[name]?.length ? `address-${name}-error` : undefined} onChange={(event) => update(name, event.target.value)} onBlur={name === "cep" ? lookupCep : undefined} />
+      <input id={`address-${name}`} className={inputClass} value={values[name]} required={options.required} autoComplete={options.autoComplete} inputMode={options.inputMode} maxLength={name === "cep" ? 9 : undefined} placeholder={name === "cep" ? "00000-000" : undefined} aria-invalid={Boolean(fieldErrors[name]?.length)} aria-describedby={fieldErrors[name]?.length ? `address-${name}-error` : undefined} onChange={(event) => update(name, event.target.value)} onBlur={name === "cep" ? lookupCep : undefined} />
       {fieldErrors[name]?.length ? <span id={`address-${name}-error`} className="block font-normal text-terracota">{fieldErrors[name].join(" ")}</span> : null}
     </label>
   );
@@ -148,7 +173,7 @@ export default function AddressManager({ onChange }: { onChange?: () => void }) 
                 <h3 className="font-bold text-marrom">{address.apelido}</h3>
                 <p className="mt-1 text-sm text-preto/75">{address.logradouro}{address.numero ? `, ${address.numero}` : ""}{address.complemento ? ` — ${address.complemento}` : ""}</p>
                 <p className="text-sm text-preto/65">{[address.bairro, address.cidade, address.uf].filter(Boolean).join(" · ") || "Complete os dados deste endereço"}</p>
-                {address.cep && <p className="mt-1 text-xs text-preto/55">CEP {address.cep}</p>}
+                {address.cep && <p className="mt-1 text-xs text-preto/55">CEP {formatCep(address.cep)}</p>}
               </div>
             </div>
             <div className="flex shrink-0 gap-1">

@@ -235,3 +235,76 @@ class ReusablePermissionTests(TestCase):
         view = type('View', (), {'allowed_profiles': (User.Perfil.ADMINISTRADOR,)})()
         self.assertTrue(permission.has_permission(self.permission_request(self.admin), view))
         self.assertFalse(permission.has_permission(self.permission_request(self.owner), view))
+
+
+class ContributorAdminApiTests(TestCase):
+    def setUp(self):
+        from animais.models import Animal
+        from usuarios.models import Endereco
+
+        self.client = APIClient()
+        self.admin = User.objects.create_user(
+            email='admin-contribuintes@example.com',
+            nome='Admin',
+            password='SenhaSegura123!',
+            perfil=User.Perfil.ADMINISTRADOR,
+        )
+        self.contribuinte = User.objects.create_user(
+            email='contribuinte-detalhe@example.com',
+            nome='Pessoa Contribuinte',
+            password='SenhaSegura123!',
+            telefone='(11) 99999-0000',
+        )
+        endereco = Endereco.objects.create(
+            usuario=self.contribuinte,
+            apelido='Casa',
+            cep='01001000',
+            logradouro='Rua das Flores',
+            numero='123',
+            bairro='Centro',
+            cidade='São Paulo',
+            uf='SP',
+        )
+        for nome, status_publicacao in (
+            ('Luna', Animal.StatusPublicacao.PUBLICADO),
+            ('Bento', Animal.StatusPublicacao.REMOVIDO),
+        ):
+            Animal.objects.create(
+                responsavel=self.contribuinte,
+                endereco=endereco,
+                nome=nome,
+                sexo=Animal.Sexo.FEMEA,
+                personalidade='Carinhosa',
+                condicoes_fisicas='Saudável',
+                descricao='Animal de teste.',
+                status_publicacao=status_publicacao,
+            )
+
+    def test_admin_reads_contributor_detail_with_animal_counts(self):
+        self.client.force_authenticate(user=self.admin)
+
+        response = self.client.get(f'/api/v1/admin/contribuintes/{self.contribuinte.pk}/')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data['nome'], 'Pessoa Contribuinte')
+        self.assertEqual(response.data['email'], 'contribuinte-detalhe@example.com')
+        self.assertEqual(response.data['telefone'], '(11) 99999-0000')
+        self.assertEqual(response.data['quantidade_animais'], 1)
+        self.assertEqual(response.data['quantidade_animais_pendentes'], 1)
+        self.assertNotIn('enderecos', response.data)
+
+    def test_contributor_cannot_read_contributor_detail(self):
+        self.client.force_authenticate(user=self.contribuinte)
+
+        response = self.client.get(f'/api/v1/admin/contribuintes/{self.contribuinte.pk}/')
+
+        self.assertEqual(response.status_code, 403)
+
+    def test_detail_returns_404_for_unknown_or_administrator(self):
+        self.client.force_authenticate(user=self.admin)
+
+        unknown = self.client.get('/api/v1/admin/contribuintes/999999/')
+        administrator = self.client.get(f'/api/v1/admin/contribuintes/{self.admin.pk}/')
+
+        self.assertEqual(unknown.status_code, 404)
+        self.assertEqual(administrator.status_code, 404)

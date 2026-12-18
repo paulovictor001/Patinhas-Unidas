@@ -13,10 +13,16 @@ import AccessPage from "./pages/AccessPage";
 import ProfilePage from "./pages/ProfilePage";
 import ProfileEditPage from "./pages/ProfileEditPage";
 import ContributorsPage from "./pages/ContributorsPage";
+import ContributorDetailPage from "./pages/ContributorDetailPage";
 import AnimalFormPage from "./pages/AnimalFormPage";
+import AnimalDetailPage from "./pages/AnimalDetailPage";
 import MyAnimalsPage from "./pages/MyAnimalsPage";
+import AdminAnimalsPage from "./pages/AdminAnimalsPage";
+import AdminApprovalsPage from "./pages/AdminApprovalsPage";
+import AdminModerationPage from "./pages/AdminModerationPage";
 import RequireAuth from "./components/RequireAuth";
 import AccountPanelLayout from "./components/AccountPanelLayout";
+import ToastProvider from "./components/ToastProvider";
 import { AuthProvider } from "./lib/AuthProvider";
 import { routePatterns, routes } from "./lib/routes";
 
@@ -39,6 +45,7 @@ function AppRoutes() {
               <Route path={routes.profile} element={<ProfilePage />} />
               <Route path={routes.editProfile} element={<ProfileEditPage />} />
               <Route path={routes.myAnimals} element={<MyAnimalsPage />} />
+              <Route path={routePatterns.myAnimal} element={<AnimalDetailPage />} />
               <Route path={routes.newAnimal} element={<AnimalFormPage />} />
               <Route path={routePatterns.editAnimal} element={<AnimalFormPage />} />
             </Route>
@@ -47,9 +54,15 @@ function AppRoutes() {
             <Route element={<AccountPanelLayout />}>
               <Route index element={<Navigate to={routes.contributors} replace />} />
               <Route path="contribuintes" element={<ContributorsPage />} />
+              <Route path={routePatterns.adminContributor} element={<ContributorDetailPage />} />
+              <Route path="aprovacoes" element={<AdminApprovalsPage />} />
+              <Route path="moderacao" element={<AdminModerationPage />} />
+              <Route path="animais" element={<AdminAnimalsPage />} />
+              <Route path="animais/administrativos" element={<AdminAnimalsPage administrativeOnly />} />
               <Route path="perfil" element={<ProfilePage />} />
               <Route path="perfil/editar" element={<ProfileEditPage />} />
               <Route path="animais/novo" element={<AnimalFormPage />} />
+              <Route path={routePatterns.adminAnimal} element={<AnimalDetailPage admin />} />
               <Route path="animais/:id/editar" element={<AnimalFormPage />} />
             </Route>
           </Route>
@@ -70,10 +83,12 @@ function AppRoutes() {
 function App() {
   return (
     <AuthProvider>
+    <ToastProvider>
     <BrowserRouter>
       <ScrollManager />
       <AppRoutes />
     </BrowserRouter>
+    </ToastProvider>
     </AuthProvider>
   );
 }

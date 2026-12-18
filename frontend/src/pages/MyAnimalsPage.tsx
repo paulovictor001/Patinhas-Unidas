@@ -1,21 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Pencil, Plus } from "lucide-react";
+import { ArrowRight, Pencil, Plus, Trash2 } from "lucide-react";
+import ConfirmDialog from "../components/ConfirmDialog";
+import {
+  PublicationStatusBadge,
+  RegistrationStatusBadge,
+} from "../components/AnimalStatusBadge";
 import { animalApi, type AccountAnimal } from "../lib/animals";
 import { routes } from "../lib/routes";
-
-const registrationLabels: Record<AccountAnimal["status_cadastro"], string> = {
-  AGUARDANDO_APROVACAO: "Aguardando aprovação",
-  APROVADO: "Aprovado",
-  REJEITADO: "Rejeitado",
-};
-
-const publicationLabels: Record<AccountAnimal["status_publicacao"], string> = {
-  PUBLICADO: "Na vitrine",
-  OCULTO: "Fora da vitrine",
-  REMOVIDO: "Retirado",
-  ADOTADO: "Adoção concluída",
-};
+import { useToast } from "../lib/useToast";
 
 function formatAge(animal: AccountAnimal) {
   const parts: string[] = [];
@@ -33,6 +26,8 @@ export default function MyAnimalsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadCount, setReloadCount] = useState(0);
+  const [animalToRemove, setAnimalToRemove] = useState<AccountAnimal | null>(null);
+  const { notify } = useToast();
 
   useEffect(() => {
     let active = true;
@@ -52,14 +47,26 @@ export default function MyAnimalsPage() {
     return () => { active = false; };
   }, [reloadCount]);
 
+  async function removeAnimal(animal: AccountAnimal) {
+    try {
+      await animalApi.removeAnimal(animal.id);
+      setAnimals((current) => current.filter((item) => item.id !== animal.id));
+      notify("success", `${animal.nome} foi excluído.`);
+    } catch {
+      notify("error", `Não foi possível excluir ${animal.nome}. Tente novamente.`);
+    } finally {
+      setAnimalToRemove(null);
+    }
+  }
+
   return (
     <section className="min-h-screen bg-creme px-4 py-8 sm:px-8 sm:py-12">
-      <div className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-6xl">
         <header className="flex flex-col items-start gap-5 border-b border-marrom/15 pb-7 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="heading-page">Meus animais</h1>
             <p className="body-copy mt-3 max-w-2xl">
-              Acompanhe seus cadastros, a aprovação e a situação de cada animal na vitrine.
+              Acompanhe seus cadastros, a aprovação e a situação de cada animal na vitrine. Abra um card para ver os detalhes e o motivo de uma rejeição.
             </p>
           </div>
           <Link
@@ -111,39 +118,77 @@ export default function MyAnimalsPage() {
         {!loading && !error && animals.length > 0 && (
           <section className="mt-8" aria-labelledby="animal-list-heading">
             <h2 id="animal-list-heading" className="heading-section">Seus cadastros</h2>
-            <ul className="mt-5 divide-y divide-marrom/10 border-y border-marrom/15">
+            <ul className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 2xl:grid-cols-3">
               {animals.map((animal) => (
-                <li key={animal.id} className="grid gap-5 py-6 md:grid-cols-[minmax(0,1fr)_minmax(16rem,0.8fr)_auto] md:items-center">
-                  <div className="min-w-0">
-                    <h3 className="heading-card break-words">{animal.nome}</h3>
-                    <p className="mt-1 text-sm text-preto/65">
-                      {animal.tipo === "CACHORRO" ? "Cachorro" : "Gato"}, {animal.sexo === "MACHO" ? "macho" : "fêmea"}, {formatAge(animal)}
-                    </p>
-                  </div>
-                  <dl className="grid gap-3 text-sm sm:grid-cols-2 md:gap-4">
-                    <div>
-                      <dt className="font-semibold text-marrom">Cadastro</dt>
-                      <dd className="mt-1 text-preto/75">{registrationLabels[animal.status_cadastro]}</dd>
-                    </div>
-                    <div>
-                      <dt className="font-semibold text-marrom">Vitrine</dt>
-                      <dd className="mt-1 text-preto/75">{publicationLabels[animal.status_publicacao]}</dd>
-                    </div>
-                  </dl>
+                <li
+                  key={animal.id}
+                  className="group flex flex-col overflow-hidden rounded-xl border border-marrom/15 bg-branco transition-colors hover:border-marrom/40 focus-within:border-marrom/60"
+                >
                   <Link
-                    to={routes.editAnimal(animal.id)}
-                    aria-label={`Editar cadastro de ${animal.nome}`}
-                    className="inline-flex min-h-11 items-center gap-2 self-start rounded-lg border border-marrom/20 bg-branco px-4 py-2.5 text-sm font-bold text-marrom transition-colors hover:bg-laranja-claro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marrom md:self-center"
+                    to={routes.myAnimal(animal.id)}
+                    aria-label={`Ver detalhes de ${animal.nome}`}
+                    className="block flex-1 rounded-t-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marrom"
                   >
-                    <Pencil size={16} aria-hidden="true" />
-                    Editar
+                    <div className="aspect-[16/10] bg-laranja-claro">
+                      {animal.foto_url ? (
+                        <img src={animal.foto_url} alt={`Foto de ${animal.nome}`} className="h-full w-full object-cover" loading="lazy" />
+                      ) : (
+                        <div aria-label={`Sem foto para ${animal.nome}`} className="flex h-full items-center justify-center">
+                          <span aria-hidden="true" className="flex h-20 w-20 items-center justify-center rounded-full bg-terracota text-3xl font-extrabold text-white">
+                            {animal.nome.slice(0, 1).toLocaleUpperCase("pt-BR")}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                    <div className="space-y-3 p-5">
+                      <div>
+                        <h3 className="heading-card break-words">{animal.nome}</h3>
+                        <p className="mt-1 text-sm text-preto/70">
+                          {animal.tipo === "CACHORRO" ? "Cachorro" : "Gato"} · {animal.sexo === "MACHO" ? "Macho" : "Fêmea"} · {formatAge(animal)}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <RegistrationStatusBadge status={animal.status_cadastro} size="sm" />
+                        <PublicationStatusBadge status={animal.status_publicacao} size="sm" />
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 text-sm font-bold text-terracota underline-offset-4 group-hover:underline">
+                        Ver detalhes
+                        <ArrowRight size={15} aria-hidden="true" />
+                      </span>
+                    </div>
                   </Link>
+                  <div className="flex flex-wrap gap-2 border-t border-marrom/10 p-5 pt-4">
+                    <Link
+                      to={routes.editAnimal(animal.id)}
+                      aria-label={`Editar cadastro de ${animal.nome}`}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-marrom/20 bg-branco px-4 py-2.5 text-sm font-bold text-marrom transition-colors hover:bg-laranja-claro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marrom"
+                    >
+                      <Pencil size={16} aria-hidden="true" />
+                      Editar cadastro
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setAnimalToRemove(animal)}
+                      aria-label={`Excluir animal ${animal.nome}`}
+                      className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-terracota/40 px-4 py-2.5 text-sm font-bold text-terracota hover:bg-terracota/5 focus-visible:outline-2 focus-visible:outline-terracota"
+                    >
+                      <Trash2 size={16} aria-hidden="true" />
+                      Excluir animal
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>
           </section>
         )}
       </div>
+      <ConfirmDialog
+        open={animalToRemove !== null}
+        title={`Excluir ${animalToRemove?.nome ?? "animal"}?`}
+        description="O animal sairá da vitrine pública e do seu painel. O histórico será preservado e essa exclusão não poderá ser desfeita por aqui."
+        onCancel={() => setAnimalToRemove(null)}
+        onConfirm={() => animalToRemove ? removeAnimal(animalToRemove) : Promise.resolve()}
+      />
     </section>
   );
 }

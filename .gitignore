@@ -53,3 +53,5 @@ Thumbs.db
 *.ntvs*
 *.njsproj
 *.sln
+.hers/
+deploy-result.json

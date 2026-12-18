@@ -45,6 +45,12 @@ export interface Contributor {
   date_joined: string;
 }
 
+/** Detalhe do contribuinte com o resumo dos animais cadastrados. */
+export interface ContributorDetail extends Contributor {
+  quantidade_animais: number;
+  quantidade_animais_pendentes: number;
+}
+
 export interface Paginated<T> {
   count: number;
   next: string | null;
@@ -112,4 +118,8 @@ export const auth = {
     apiRequest<Paginated<Contributor>>("/admin/contribuintes/", {
       query: { page },
     }),
+  contributor: (id: number | string) =>
+    apiRequest<ContributorDetail>(
+      `/admin/contribuintes/${encodeURIComponent(String(id))}/`,
+    ),
 };

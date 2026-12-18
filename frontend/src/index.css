@@ -52,6 +52,19 @@ html {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
+@keyframes step-enter-next {
+  from { opacity: 0; transform: translateX(1rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes step-enter-previous {
+  from { opacity: 0; transform: translateX(-1rem); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+.step-panel-next { animation: step-enter-next 260ms ease-out both; }
+.step-panel-previous { animation: step-enter-previous 260ms ease-out both; }
+
 body {
   margin: 0;
   font-family: var(--font-sans);

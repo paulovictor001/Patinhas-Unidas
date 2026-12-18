@@ -14,6 +14,7 @@ urlpatterns = [
     path('api/v1/auth/', include('usuarios.urls')),
     path('api/v1/users/', include('usuarios.profile_urls')),
     path('api/v1/', include('animais.urls')),
+    path('api/v1/', include('moderacao.urls')),
     path('api/v1/admin/contribuintes/', include('usuarios.contributors_urls')),
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     path(

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { Link, LogOut, Menu, PawPrint, Plus, UserRound, Users, X } from "lucide-react";
+import { EyeOff, LogOut, Menu, PawPrint, Plus, ShieldCheck, UserRound, Users, X } from "lucide-react";
 import { routes } from "../lib/routes";
 import { useAuth } from "../lib/useAuth";
+import { useToast } from "../lib/useToast";
+import AddressRequiredNotice from "./AddressRequiredNotice";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-lg px-3 py-3 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
@@ -13,6 +15,7 @@ export default function AccountPanelLayout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { notify } = useToast();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isAdmin = user?.perfil === "ADMINISTRADOR";
   const profileRoute = isAdmin ? routes.adminProfile : routes.profile;
@@ -32,7 +35,12 @@ export default function AccountPanelLayout() {
   }, [sidebarOpen]);
 
   async function signOut() {
-    try { await logout(); } finally { navigate(routes.home); }
+    try {
+      await logout();
+      notify("success", "Você saiu da sua conta.");
+    } catch {
+      notify("error", "Não foi possível encerrar a sessão. Tente novamente.");
+    } finally { navigate(routes.home); }
   }
 
   return (
@@ -71,6 +79,10 @@ export default function AccountPanelLayout() {
         </div>
         <nav aria-label="Navegação do painel" className="grid gap-1">
           {isAdmin && <NavLink to={routes.contributors} className={linkClass}><Users size={18} aria-hidden="true" /> Usuários</NavLink>}
+          {isAdmin && <NavLink to={routes.adminApprovals} className={linkClass}><ShieldCheck size={18} aria-hidden="true" /> Aprovar anúncios</NavLink>}
+          {isAdmin && <NavLink to={routes.adminModeration} className={linkClass}><EyeOff size={18} aria-hidden="true" /> Moderar anúncios</NavLink>}
+          {isAdmin && <NavLink to={routes.adminAnimals} className={linkClass}><PawPrint size={18} aria-hidden="true" /> Animais cadastrados</NavLink>}
+          {isAdmin && <NavLink to={routes.adminCreatedAnimals} className={linkClass}><PawPrint size={18} aria-hidden="true" /> Animais do administrativo</NavLink>}
           <NavLink to={profileRoute} className={linkClass}><UserRound size={18} aria-hidden="true" /> Meu perfil</NavLink>
           {!isAdmin && <NavLink to={routes.myAnimals} end className={linkClass}><PawPrint size={18} aria-hidden="true" /> Meus animais</NavLink>}
           <NavLink to={animalRoute} className={linkClass}><Plus size={18} aria-hidden="true" /> Cadastrar animal</NavLink>
@@ -80,7 +92,7 @@ export default function AccountPanelLayout() {
         </button>
       </aside>
       <div className="min-w-0">
-        {user && !user.tem_endereco && <div className="mx-4 mt-4 rounded-xl border-l-4 border-laranja bg-laranja-claro px-4 py-3 text-sm text-marrom sm:mx-6 lg:mx-8"><p className="font-bold">Adicione um endereço à sua conta</p><p className="mt-1">Você precisará selecionar onde o animal está ao cadastrar um animal.</p><Link to={isAdmin ? routes.adminEditProfile : routes.editProfile} className="mt-2 inline-block font-bold text-terracota underline underline-offset-4">Cadastrar endereço</Link></div>}
+        <AddressRequiredNotice />
         <Outlet />
       </div>
     </div>

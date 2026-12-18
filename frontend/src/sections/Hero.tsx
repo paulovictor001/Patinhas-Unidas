@@ -51,30 +51,32 @@ export default function Hero() {
             />
 
             {temApresentacao && (
-              <div className="relative z-10 mx-auto grid h-full max-w-7xl grid-cols-1 content-start items-start gap-y-3 px-6 pt-8 sm:px-10 sm:pt-10 lg:grid-cols-[48%_52%] lg:grid-rows-[auto_auto_auto] lg:content-center lg:items-center lg:gap-y-0 lg:px-12 lg:pt-0">
-                {slide.titulo && (
-                  <h1 className="heading-page max-w-[16ch] text-[clamp(2.25rem,5vw,60px)] text-marrom lg:col-start-1 lg:row-start-1">
-                    {slide.titulo}
-                  </h1>
-                )}
+              <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col items-start gap-y-3 px-6 pt-8 sm:px-10 sm:pt-10 lg:grid lg:grid-cols-[48%_52%] lg:content-center lg:items-center lg:gap-y-0 lg:px-12 lg:pt-0">
+                <div className="contents lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:items-start lg:gap-y-5">
+                  {slide.titulo && (
+                    <h1 className="heading-page order-1 max-w-[16ch] text-[clamp(2.25rem,5vw,60px)] text-marrom">
+                      {slide.titulo}
+                    </h1>
+                  )}
+                  {slide.descricao && (
+                    <p className="body-copy order-3 max-w-lg text-preto sm:text-lg">{slide.descricao}</p>
+                  )}
+                  {slide.chamada && slide.destinoChamada && (
+                    <Link
+                      to={slide.destinoChamada}
+                      tabIndex={visivel ? 0 : -1}
+                      className="order-4 inline-flex min-h-12 w-fit items-center justify-center rounded-full bg-terracota px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-terracota-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marrom"
+                    >
+                      {slide.chamada}
+                    </Link>
+                  )}
+                </div>
                 {slide.imagemSobreposta && (
                   <img
                     src={slide.imagemSobreposta.src}
                     alt={slide.imagemSobreposta.alt ?? ""}
-                    className="pointer-events-none mx-auto aspect-square w-full max-w-[24rem] object-contain object-center lg:col-start-2 lg:row-start-1 lg:row-span-3 lg:h-full lg:w-full lg:max-w-none lg:aspect-auto lg:object-right-bottom"
+                    className="pointer-events-none order-2 mx-auto aspect-square w-full max-w-[24rem] object-contain object-center lg:order-none lg:col-start-2 lg:row-start-1 lg:h-full lg:w-full lg:max-w-none lg:aspect-auto lg:object-right-bottom"
                   />
-                )}
-                {slide.descricao && (
-                  <p className="body-copy max-w-lg text-preto sm:text-lg lg:col-start-1 lg:row-start-2 lg:mt-4">{slide.descricao}</p>
-                )}
-                {slide.chamada && slide.destinoChamada && (
-                  <Link
-                    to={slide.destinoChamada}
-                    tabIndex={visivel ? 0 : -1}
-                    className="inline-flex min-h-12 items-center justify-center rounded-full bg-terracota px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-terracota-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marrom lg:col-start-1 lg:row-start-3 lg:mt-6"
-                  >
-                    {slide.chamada}
-                  </Link>
                 )}
               </div>
             )}

@@ -3,19 +3,21 @@ import { Link, Navigate, useNavigate } from "react-router";
 import { ApiError } from "../lib/api";
 import { useAuth } from "../lib/useAuth";
 import { routes } from "../lib/routes";
+import { useToast } from "../lib/useToast";
 
 type Mode = "login" | "register";
 
 export default function AccessPage({ mode }: { mode: Mode }) {
   const { user, loading, login, register } = useAuth();
   const navigate = useNavigate();
+  const { notify } = useToast();
   const [values, setValues] = useState({ nome: "", email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string[]>>({});
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const isRegister = mode === "register";
 
-  if (user) return <Navigate to={user.perfil === "ADMINISTRADOR" ? routes.adminProfile : routes.profile} replace />;
+  if (user) return <Navigate to={user.perfil === "ADMINISTRADOR" ? routes.adminProfile : routes.myAnimals} replace />;
   if (loading) return <p className="mx-auto max-w-6xl px-4 py-16 text-preto/70" role="status">Carregando…</p>;
 
   const change = (field: keyof typeof values, value: string) => {
@@ -33,8 +35,10 @@ export default function AccessPage({ mode }: { mode: Mode }) {
       const signedInUser = isRegister
         ? await register(values)
         : await login({ email: values.email, password: values.password });
-      navigate(signedInUser.perfil === "ADMINISTRADOR" ? routes.adminProfile : routes.profile, { replace: true });
+      notify("success", isRegister ? "Conta criada com sucesso." : "Acesso realizado com sucesso.");
+      navigate(signedInUser.perfil === "ADMINISTRADOR" ? routes.adminProfile : routes.myAnimals, { replace: true });
     } catch (error) {
+      notify("error", error instanceof ApiError ? error.message : "Não foi possível concluir. Tente novamente.");
       if (error instanceof ApiError) {
         setErrors(error.fieldErrors);
         setMessage(error.message);

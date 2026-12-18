@@ -8,6 +8,7 @@ from animais.models import Animal
 class ModeracaoAnimal(models.Model):
     class Acao(models.TextChoices):
         OCULTAR = 'OCULTAR', 'Ocultar'
+        REEXIBIR = 'REEXIBIR', 'Reexibir'
         REMOVER = 'REMOVER', 'Remover'
 
     animal = models.ForeignKey(Animal, related_name='moderacoes', on_delete=models.PROTECT)

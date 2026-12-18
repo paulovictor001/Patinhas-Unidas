@@ -9,6 +9,7 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.pagination import PageNumberPagination
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -24,6 +25,7 @@ from common.cookies import clear_auth_cookies, set_auth_cookies, set_csrf_cookie
 from common.serializers import DetailSerializer
 
 from .serializers import (
+    ContributorDetailSerializer,
     ContributorListSerializer,
     EnderecoSerializer,
     LoginSerializer,
@@ -191,7 +193,6 @@ class EnderecoListCreateView(APIView):
 
 class EnderecoDetailView(APIView):
     def get_object(self, request, pk):
-        from rest_framework.exceptions import NotFound
         try:
             return request.user.enderecos.get(pk=pk)
         except Endereco.DoesNotExist as exc:
@@ -246,3 +247,23 @@ class ContributorListView(APIView):
         page = paginator.paginate_queryset(contributors, request, view=self)
         serializer = ContributorListSerializer(page, many=True)
         return paginator.get_paginated_response(serializer.data)
+
+
+class ContributorDetailView(APIView):
+    permission_classes = [HasUserProfile]
+    allowed_profiles = (User.Perfil.ADMINISTRADOR,)
+
+    @extend_schema(
+        tags=['Administração'],
+        summary='Consulta os dados de um contribuinte e o resumo dos animais',
+        responses={200: ContributorDetailSerializer},
+    )
+    def get(self, request, pk):
+        try:
+            contributor = User.objects.get(
+                pk=pk,
+                perfil=User.Perfil.CONTRIBUINTE,
+            )
+        except User.DoesNotExist as exc:
+            raise NotFound('Contribuinte não encontrado.') from exc
+        return Response(ContributorDetailSerializer(contributor).data)

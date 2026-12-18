@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
-import { ArrowUpRight, AtSign, MapPin, Pencil, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { ArrowUpRight, AtSign, MapPin, PawPrint, Pencil, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { routes } from "../lib/routes";
 import { useAuth } from "../lib/useAuth";
 import { auth, type Address } from "../lib/auth";
@@ -10,6 +10,7 @@ export default function ProfilePage() {
   const isAdminPath = useLocation().pathname.startsWith("/admin/");
   const isAdminPanel = user?.perfil === "ADMINISTRADOR" || isAdminPath;
   const editRoute = isAdminPanel ? routes.adminEditProfile : routes.editProfile;
+  const animalsRoute = isAdminPanel ? routes.adminAnimals : routes.myAnimals;
   const accountType = user?.perfil === "ADMINISTRADOR" ? "Administrador" : "Contribuinte";
   const [addresses, setAddresses] = useState<Address[]>([]);
 
@@ -37,6 +38,11 @@ export default function ProfilePage() {
             <Pencil size={19} aria-hidden="true" />
           </Link>
         </header>
+
+        <Link to={animalsRoute} className="mt-6 flex items-center justify-between gap-4 rounded-xl border border-marrom/15 bg-branco px-5 py-4 text-marrom transition-colors hover:bg-laranja-claro focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracota">
+          <span className="flex items-center gap-3"><PawPrint size={21} className="text-terracota" aria-hidden="true" /><span><span className="block font-bold">{isAdminPanel ? "Animais cadastrados" : "Meus animais"}</span><span className="mt-1 block text-sm font-normal text-preto/65">{isAdminPanel ? "Consulte os cadastros da comunidade" : "Acompanhe seus cadastros e status"}</span></span></span>
+          <ArrowUpRight size={18} aria-hidden="true" />
+        </Link>
 
         <section aria-labelledby="about-heading" className="py-8">
           <div className="flex items-center justify-between gap-4">

@@ -1,34 +1,30 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import abrigoIcone from "../assets/abrigo-de-animais.png";
 import clinicaIcone from "../assets/clinica-de-cuidado-de-animais-domesticos.png";
 import cuidadoIcone from "../assets/cuidado-animal.png";
 import fundo from "../assets/fundo-da-pagina.jfif";
 import AnimalCard from "../components/AnimalCard";
 import PageHero from "../components/PageHero";
-import { idadeTexto } from "../data/content";
 import { useSiteContent } from "../lib/useSiteContent";
-import { api } from "../lib/api";
+import {
+  animalApi,
+  type PublicAnimalFilters,
+  type PublicAnimalPage,
+} from "../lib/animals";
 
 type EspecieFiltro = "todos" | "cachorro" | "gato";
 type SexoFiltro = "todos" | "macho" | "fêmea";
 type UnidadeFiltro = "todas" | "anos" | "meses";
 
-interface AnimalPublicado {
-  id: number;
-  nome: string;
-  tipo: "CACHORRO" | "GATO";
-  sexo: "MACHO" | "FEMEA";
-  idade_anos: number | null;
-  idade_meses: number | null;
-  descricao: string;
-  localizacao: { bairro: string; cidade: string; uf: string };
-  fotos: string[];
-}
+const TAMANHO_PAGINA = 12;
+const ESPERA_BUSCA_MS = 350;
 
 const fieldLabelClass =
   "mb-1.5 block text-[11px] font-extrabold uppercase tracking-wider text-preto/50";
 const selectClass =
   "w-full appearance-none rounded-xl border border-marrom/15 bg-creme/50 py-2.5 pl-4 pr-10 text-sm font-semibold text-preto transition focus:border-terracota focus:bg-branco focus:outline-none focus:ring-2 focus:ring-terracota/20";
+const paginationButtonClass =
+  "inline-flex min-h-11 items-center justify-center rounded-full border border-marrom/20 bg-branco px-5 py-2 text-sm font-bold text-marrom transition hover:border-terracota hover:text-terracota disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-marrom/20 disabled:hover:text-marrom";
 
 export default function AnimaisPage() {
   const { animais, paginaAdocao, contato } = useSiteContent();
@@ -44,55 +40,103 @@ export default function AnimaisPage() {
   const [sexo, setSexo] = useState<SexoFiltro>("todos");
   const [unidade, setUnidade] = useState<UnidadeFiltro>("todas");
   const [busca, setBusca] = useState("");
-  const [animaisPublicados, setAnimaisPublicados] = useState<AnimalPublicado[]>([]);
-  const [publicLoading, setPublicLoading] = useState(true);
-  const [publicError, setPublicError] = useState("");
+  const [buscaAplicada, setBuscaAplicada] = useState("");
+  const [pagina, setPagina] = useState(1);
+  const [resposta, setResposta] = useState<{
+    chave: string;
+    pagina: PublicAnimalPage | null;
+    erro: string;
+  } | null>(null);
+  const [tentativa, setTentativa] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    api.get<AnimalPublicado[]>("/animais/").then((items) => {
-      if (active) setAnimaisPublicados(items);
-    }).catch(() => {
-      if (active) setPublicError("Não foi possível carregar os animais cadastrados pela comunidade.");
-    }).finally(() => {
-      if (active) setPublicLoading(false);
-    });
-    return () => { active = false; };
-  }, []);
+    const timer = window.setTimeout(() => {
+      setBuscaAplicada(busca.trim());
+    }, ESPERA_BUSCA_MS);
+    return () => window.clearTimeout(timer);
+  }, [busca]);
 
-  const filtrados = useMemo(() => {
-    const termo = busca.trim().toLowerCase();
-    return animais.filter((a) => {
-      if (especie !== "todos" && a.tipo !== especie) return false;
-      if (sexo !== "todos" && a.sexo !== sexo) return false;
-      if (unidade !== "todas" && a.idadeUnidade !== unidade) return false;
-      if (termo && !`${a.nome} ${a.codigo}`.toLowerCase().includes(termo)) return false;
-      return true;
-    });
-  }, [animais, especie, sexo, unidade, busca]);
+  const chaveRequisicao = [
+    especie,
+    sexo,
+    unidade,
+    buscaAplicada,
+    pagina,
+    tentativa,
+  ].join("|");
 
-  const publicadosFiltrados = useMemo(() => {
-    const termo = busca.trim().toLocaleLowerCase("pt-BR");
-    return animaisPublicados.filter((animal) => {
-      const animalTipo = animal.tipo === "CACHORRO" ? "cachorro" : "gato";
-      const animalSexo = animal.sexo === "MACHO" ? "macho" : "fêmea";
-      const animalUnidade = (animal.idade_anos ?? 0) > 0 ? "anos" : "meses";
-      if (especie !== "todos" && animalTipo !== especie) return false;
-      if (sexo !== "todos" && animalSexo !== sexo) return false;
-      if (unidade !== "todas" && animalUnidade !== unidade) return false;
-      if (termo && !`${animal.nome} ${animal.id}`.toLocaleLowerCase("pt-BR").includes(termo)) return false;
-      return true;
-    });
-  }, [animaisPublicados, especie, sexo, unidade, busca]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const filtros: PublicAnimalFilters = {
+      page: pagina,
+      page_size: TAMANHO_PAGINA,
+    };
+    if (especie !== "todos") {
+      filtros.tipo = especie === "cachorro" ? "CACHORRO" : "GATO";
+    }
+    if (sexo !== "todos") {
+      filtros.sexo = sexo === "macho" ? "MACHO" : "FEMEA";
+    }
+    if (unidade !== "todas") {
+      filtros.idade_unidade = unidade;
+    }
+    if (buscaAplicada) {
+      filtros.busca = buscaAplicada;
+    }
 
+    animalApi
+      .publicAnimals(filtros, controller.signal)
+      .then((paginaApi) => {
+        if (controller.signal.aborted) return;
+        setResposta({ chave: chaveRequisicao, pagina: paginaApi, erro: "" });
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return;
+        const status = typeof error === "object" && error !== null && "status" in error
+          ? Number((error as { status: unknown }).status)
+          : 0;
+        if (status === 404 && pagina > 1) {
+          setPagina(1);
+          return;
+        }
+        setResposta({
+          chave: chaveRequisicao,
+          pagina: null,
+          erro: "Não foi possível carregar os animais disponíveis.",
+        });
+      });
+
+    return () => controller.abort();
+  }, [chaveRequisicao, especie, sexo, unidade, buscaAplicada, pagina]);
+
+
+  const publicLoading = resposta?.chave !== chaveRequisicao;
+  const publicError = publicLoading ? "" : resposta?.erro ?? "";
+  const resultado = publicLoading || publicError ? null : resposta?.pagina ?? null;
   const temFiltroAtivo =
     especie !== "todos" || sexo !== "todos" || unidade !== "todas" || busca.trim() !== "";
+  const resultados = resultado?.results ?? [];
+  const totalPaginas = resultado ? Math.max(1, Math.ceil(resultado.count / TAMANHO_PAGINA)) : 1;
 
   function limparFiltros(): void {
     setEspecie("todos");
     setSexo("todos");
     setUnidade("todas");
     setBusca("");
+    setBuscaAplicada("");
+    setPagina(1);
+  }
+
+  function irParaPagina(novaPagina: number): void {
+    if (novaPagina < 1 || novaPagina > totalPaginas || novaPagina === pagina) return;
+    setPagina(novaPagina);
+    const reduzirMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.requestAnimationFrame(() => {
+      document.getElementById("animais-lista")?.scrollIntoView({
+        behavior: reduzirMovimento ? "auto" : "smooth",
+        block: "start",
+      });
+    });
   }
 
   return (
@@ -207,7 +251,10 @@ export default function AnimaisPage() {
                   <select
                     id="filtro-especie"
                     value={especie}
-                    onChange={(e) => setEspecie(e.target.value as EspecieFiltro)}
+                    onChange={(e) => {
+                      setEspecie(e.target.value as EspecieFiltro);
+                      setPagina(1);
+                    }}
                     className={selectClass}
                   >
                     <option value="todos">Todas</option>
@@ -231,7 +278,10 @@ export default function AnimaisPage() {
                   <select
                     id="filtro-sexo"
                     value={sexo}
-                    onChange={(e) => setSexo(e.target.value as SexoFiltro)}
+                    onChange={(e) => {
+                      setSexo(e.target.value as SexoFiltro);
+                      setPagina(1);
+                    }}
                     className={selectClass}
                   >
                     <option value="todos">Todos</option>
@@ -255,7 +305,10 @@ export default function AnimaisPage() {
                   <select
                     id="filtro-unidade"
                     value={unidade}
-                    onChange={(e) => setUnidade(e.target.value as UnidadeFiltro)}
+                    onChange={(e) => {
+                      setUnidade(e.target.value as UnidadeFiltro);
+                      setPagina(1);
+                    }}
                     className={selectClass}
                   >
                     <option value="todas">Todas</option>
@@ -286,7 +339,10 @@ export default function AnimaisPage() {
                     id="filtro-busca"
                     type="search"
                     value={busca}
-                    onChange={(e) => setBusca(e.target.value)}
+                    onChange={(e) => {
+                      setBusca(e.target.value);
+                      setPagina(1);
+                    }}
                     placeholder="Nome ou código"
                     className="w-full rounded-xl border border-marrom/15 bg-creme/50 py-2.5 pl-10 pr-8 text-sm font-medium text-preto placeholder:text-preto/40 focus:border-terracota focus:bg-branco focus:outline-none focus:ring-2 focus:ring-terracota/20"
                   />
@@ -294,7 +350,11 @@ export default function AnimaisPage() {
                     <button
                       type="button"
                       aria-label="Limpar busca"
-                      onClick={() => setBusca("")}
+                      onClick={() => {
+                        setBusca("");
+                        setBuscaAplicada("");
+                        setPagina(1);
+                      }}
                       className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full px-1 text-sm text-preto/40 hover:text-preto"
                     >
                       ×
@@ -305,45 +365,122 @@ export default function AnimaisPage() {
             </div>
           </form>
 
-          <p aria-live="polite" className="mb-6 text-center">
-            <span className="inline-block rounded-full border border-marrom/10 bg-branco/90 px-4 py-1.5 text-xs font-bold text-preto/60 shadow-sm">
-              {filtrados.length + publicadosFiltrados.length === 0
-                ? "Nenhum animal encontrado com esses filtros."
-                : `${filtrados.length + publicadosFiltrados.length} ${filtrados.length + publicadosFiltrados.length === 1 ? "animal disponível" : "animais disponíveis"}`}
-            </span>
-          </p>
-
-          {(publicLoading || publicError || publicadosFiltrados.length > 0) && <section aria-labelledby="animais-comunidade-titulo" className="mx-auto mb-10 max-w-4xl">
-            <h2 id="animais-comunidade-titulo" className="heading-section mb-5">Animais cadastrados pela comunidade</h2>
-            {publicLoading && <p role="status" className="text-sm text-preto/65">Carregando animais…</p>}
-            {publicError && <p role="status" className="rounded-lg bg-laranja-claro p-4 text-sm text-marrom">{publicError}</p>}
-            <div className="grid gap-6 sm:grid-cols-2">
-              {publicadosFiltrados.map((animal) => {
-                const idade = [animal.idade_anos ? `${animal.idade_anos} ${animal.idade_anos === 1 ? "ano" : "anos"}` : "", animal.idade_meses ? `${animal.idade_meses} ${animal.idade_meses === 1 ? "mês" : "meses"}` : ""].filter(Boolean).join(" e ") || "Idade não informada";
-                const photo = animal.fotos[0];
-                return <article key={animal.id} className="overflow-hidden rounded-2xl border border-marrom/10 bg-branco shadow-sm">
-                  {photo ? <img src={photo} alt={`Foto de ${animal.nome}`} className="h-64 w-full object-cover" loading="lazy" /> : <div aria-hidden="true" className="flex h-64 items-center justify-center bg-laranja-claro text-5xl font-bold text-terracota">{animal.nome.slice(0, 1).toLocaleUpperCase()}</div>}
-                  <div className="space-y-2 p-5">
-                    <h3 className="heading-card">{animal.nome}</h3>
-                    <p className="text-sm font-semibold text-preto/65">{animal.tipo === "CACHORRO" ? "Cachorro" : "Gato"} · {animal.sexo === "MACHO" ? "Macho" : "Fêmea"} · {idade}</p>
-                    <p className="text-sm text-preto/75">{animal.localizacao.bairro}, {animal.localizacao.cidade}/{animal.localizacao.uf}</p>
-                    <p className="line-clamp-3 text-sm leading-relaxed text-preto/70">{animal.descricao}</p>
-                    <a href={contato.whatsappUrl} className="mt-3 block rounded-full bg-terracota px-4 py-3 text-center text-sm font-bold text-white hover:bg-terracota-dark">Tenho interesse em {animal.nome}</a>
-                  </div>
-                </article>;
-              })}
-            </div>
-          </section>}
-
-          <div className="mx-auto grid max-w-4xl gap-8 sm:grid-cols-2">
-            {filtrados.map((animal) => (
-              <AnimalCard key={animal.id} animal={animal} />
-            ))}
+          <div aria-live="polite" className="mb-6 flex justify-center">
+            {publicLoading ? (
+              <span
+                role="status"
+                className="inline-block rounded-full border border-marrom/10 bg-branco/90 px-4 py-1.5 text-xs font-bold text-preto/60 shadow-sm"
+              >
+                Carregando animais…
+              </span>
+            ) : resultado && !publicError ? (
+              <span className="inline-block rounded-full border border-marrom/10 bg-branco/90 px-4 py-1.5 text-xs font-bold text-preto/60 shadow-sm">
+                {resultado.count === 0
+                  ? "Nenhum animal encontrado com esses filtros."
+                  : `${resultado.count} ${resultado.count === 1 ? "animal disponível" : "animais disponíveis"}`}
+              </span>
+            ) : null}
           </div>
 
-          <p className="sr-only">
-            {animais.map((a) => `${a.nome} ${idadeTexto(a)}`).join(", ")}
-          </p>
+          <section aria-labelledby="animais-comunidade-titulo" className="mx-auto mb-10">
+            <h2 id="animais-comunidade-titulo" className="heading-section mb-6 text-center">
+              {paginaAdocao.listaTitulo}
+            </h2>
+
+            {publicLoading && (
+              <div
+                aria-hidden="true"
+                className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {Array.from({ length: 6 }).map((_, index) => (
+                  <div
+                    key={index}
+                    className="animate-pulse overflow-hidden rounded-2xl border border-marrom/10 bg-branco shadow-sm"
+                  >
+                    <div className="h-74 w-full bg-laranja-claro" />
+                    <div className="space-y-3 p-6 sm:p-8">
+                      <div className="mx-auto h-5 w-2/3 rounded bg-marrom/10" />
+                      <div className="mx-auto h-4 w-1/2 rounded bg-marrom/10" />
+                      <div className="mx-auto h-4 w-3/4 rounded bg-marrom/10" />
+                      <div className="mt-4 h-12 w-full rounded-full bg-laranja-claro" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {!publicLoading && publicError && (
+              <div
+                role="alert"
+                className="mx-auto max-w-xl rounded-2xl border border-terracota/20 bg-branco p-6 text-center shadow-sm"
+              >
+                <p className="text-sm font-semibold text-marrom">{publicError}</p>
+                <button
+                  type="button"
+                  onClick={() => setTentativa((valor) => valor + 1)}
+                  className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-terracota px-5 py-2 text-sm font-bold text-white transition hover:bg-terracota-dark"
+                >
+                  Tentar novamente
+                </button>
+              </div>
+            )}
+
+            {!publicLoading && !publicError && resultados.length === 0 && (
+              <div className="mx-auto max-w-xl rounded-2xl border border-marrom/10 bg-branco p-6 text-center shadow-sm">
+                <p className="text-sm font-semibold text-marrom">
+                  {temFiltroAtivo
+                    ? "Nenhum animal encontrado com esses filtros."
+                    : "Ainda não há animais disponíveis para adoção."}
+                </p>
+                {temFiltroAtivo && (
+                  <button
+                    type="button"
+                    onClick={limparFiltros}
+                    className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-terracota px-5 py-2 text-sm font-bold text-white transition hover:bg-terracota-dark"
+                  >
+                    Limpar filtros
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!publicLoading && !publicError && resultados.length > 0 && (
+              <>
+                <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {resultados.map((animal) => (
+                    <AnimalCard key={animal.id} animal={animal} />
+                  ))}
+                </div>
+
+                {totalPaginas > 1 && (
+                  <nav
+                    aria-label="Paginação dos animais"
+                    className="mt-8 flex flex-wrap items-center justify-center gap-3"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => irParaPagina(pagina - 1)}
+                      disabled={pagina <= 1 || !resultado?.previous}
+                      className={paginationButtonClass}
+                    >
+                      Anterior
+                    </button>
+                    <span className="px-2 text-sm font-bold text-preto/70">
+                      Página {pagina} de {totalPaginas}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => irParaPagina(pagina + 1)}
+                      disabled={pagina >= totalPaginas || !resultado?.next}
+                      className={paginationButtonClass}
+                    >
+                      Próxima
+                    </button>
+                  </nav>
+                )}
+              </>
+            )}
+          </section>
         </div>
       </div>
     </div>

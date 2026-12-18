@@ -1,13 +1,21 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import type { Animal } from "../data/content";
+import { formatAnimalAge, type PublicAnimalDetail } from "../lib/animals";
 import { routes } from "../lib/routes";
 import { useSiteContent, whatsappAdocaoFormUrl } from "../lib/useSiteContent";
+import { useToast } from "../lib/useToast";
+import { isPublicAnimalDetail } from "../lib/useAnimalDetail";
 
 const inputClass =
   "w-full rounded-xl border border-marrom/20 bg-branco px-4 py-2.5 text-sm text-preto placeholder:text-preto/40 focus:border-terracota focus:outline-none focus:ring-2 focus:ring-terracota/20";
 
-export default function AdocaoForm({ animal }: { animal: Animal }) {
+export default function AdocaoForm({
+  animal,
+}: {
+  animal: Animal | PublicAnimalDetail;
+}) {
+  const { notify } = useToast();
   const { contato, paginaAdocao } = useSiteContent();
   const [nomeCompleto, setNomeCompleto] = useState("");
   const [apelido, setApelido] = useState("");
@@ -16,9 +24,24 @@ export default function AdocaoForm({ animal }: { animal: Animal }) {
   const [referencia, setReferencia] = useState("");
   const [telefone, setTelefone] = useState("");
 
+  const publico = isPublicAnimalDetail(animal);
+  const tipo = publico
+    ? animal.tipo === "CACHORRO"
+      ? "cachorro"
+      : "gato"
+    : animal.tipo;
+  const sexo = publico
+    ? animal.sexo === "MACHO"
+      ? "macho"
+      : "fêmea"
+    : animal.sexo;
+  const idade = publico ? formatAnimalAge(animal) : animal.idade;
+  const codigo = publico ? `#${animal.id}` : animal.codigo;
+  const codigoWhatsApp = publico ? `ID ${animal.id}` : animal.codigo;
+
   function handleSubmit(event: FormEvent<HTMLFormElement>): void {
     event.preventDefault();
-    const url = whatsappAdocaoFormUrl(contato.whatsappNumero, animal.nome, animal.codigo, {
+    const url = whatsappAdocaoFormUrl(contato.whatsappNumero, animal.nome, codigoWhatsApp, {
       nomeCompleto: nomeCompleto.trim(),
       apelido: apelido.trim(),
       rgCpf: rgCpf.trim(),
@@ -26,7 +49,9 @@ export default function AdocaoForm({ animal }: { animal: Animal }) {
       referencia: referencia.trim(),
       telefone: telefone.trim(),
     });
-    window.open(url, "_blank", "noopener,noreferrer");
+    const whatsappWindow = window.open(url, "_blank", "noopener,noreferrer");
+    if (whatsappWindow) notify("success", "Mensagem de adoção preparada no WhatsApp. Revise e envie por lá.");
+    else notify("warning", "O navegador bloqueou a abertura do WhatsApp. Permita pop-ups e tente novamente.");
   }
 
   return (
@@ -43,11 +68,11 @@ export default function AdocaoForm({ animal }: { animal: Animal }) {
           <div className="space-y-6 p-6 sm:p-8">
             <div>
               <h1 className="heading-page">
-                Quero adotar {animal.tipo === "gato" ? "esta" : "este"} {animal.tipo}:{" "}
+                Quero adotar {tipo === "gato" ? "esta" : "este"} {tipo}:{" "}
                 {animal.nome}
               </h1>
               <p className="mt-2 text-sm capitalize text-preto/60">
-                {animal.tipo} • {animal.idade} • {animal.sexo} • Código: {animal.codigo}
+                {tipo} • {idade} • {sexo} • Código: {codigo}
               </p>
             </div>
 
