@@ -146,6 +146,31 @@ class AuthCookieTests(TestCase):
         with self.assertRaises(TokenError):
             RefreshToken(previous_refresh).check_blacklist()
 
+    def test_refresh_com_token_anterior_rotacionado_retorna_401(self):
+        self.login(email='tutor@example.com', password='senha-forte-123')
+        previous_refresh = self.client.cookies['refresh'].value
+        self.client.post(
+            '/api/v1/auth/refresh/', format='json',
+            HTTP_X_CSRFTOKEN=self.csrf_token(),
+        )
+        self.client.cookies['refresh'] = previous_refresh
+        response = self.client.post(
+            '/api/v1/auth/refresh/', format='json',
+            HTTP_X_CSRFTOKEN=self.csrf_token(),
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.data['code'], 'token_not_valid')
+
+    def test_refresh_com_token_invalido_retorna_401(self):
+        self.login(email='tutor@example.com', password='senha-forte-123')
+        self.client.cookies['refresh'] = 'token-invalido'
+        response = self.client.post(
+            '/api/v1/auth/refresh/', format='json',
+            HTTP_X_CSRFTOKEN=self.csrf_token(),
+        )
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.data['code'], 'token_not_valid')
+
     def test_logout_invalida_refresh_e_limpa_cookies(self):
         self.login(email='tutor@example.com', password='senha-forte-123')
         refresh = self.client.cookies['refresh'].value

@@ -108,7 +108,16 @@ class RefreshView(APIView):
             )
 
         serializer = TokenRefreshSerializer(data={'refresh': raw_refresh})
-        serializer.is_valid(raise_exception=True)
+        try:
+            serializer.is_valid(raise_exception=True)
+        except TokenError:
+            return Response(
+                {
+                    'detail': 'Token inválido ou expirado.',
+                    'code': 'token_not_valid',
+                },
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
         access = serializer.validated_data['access']
         refresh = serializer.validated_data.get('refresh', raw_refresh)
 
