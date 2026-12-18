@@ -96,6 +96,14 @@ docker compose down             # preserva os volumes
 - No Docker, o backend acessa o storage por `storage:9000`, mas assina as URLs para o navegador com `S3_PUBLIC_ENDPOINT_URL` (padrão `http://localhost:9000`).
 - O backend usa `config.settings.dev` no compose e no `manage.py`; `wsgi.py`/`asgi.py` usam `config.settings.prod`.
 
+## Branches e deploy de testes (Render)
+
+- `main` é a branch de integração: features e correções entram por branches `feat/*` ou `fix/*` e são mergeadas nela.
+- `deploy/testes` é a branch publicada no ambiente temporário de testes do Render. Ela nunca recebe commits diretos: é atualizada apenas com merge da `main` (`git switch deploy/testes && git merge main && git push origin deploy/testes`).
+- No Render, o frontend e a API rodam como dois serviços Docker separados, sem proxy/Nginx, ambos a partir de `deploy/testes`. URLs, segredos e demais variáveis ficam no painel do Render; a branch não diverge da `main` em código ou configuração.
+- O ambiente de testes usa o PostgreSQL e o storage S3 externos já configurados por variáveis de ambiente. Não crie um banco novo ao publicar; aplique as migrations no banco configurado.
+- Fluxo de liberação: valide na `main`, faça push da `main`, faça merge da `main` na `deploy/testes` e faça push da `deploy/testes`. O Render observa a `deploy/testes` para o ambiente de testes.
+
 ## Comandos
 
 Frontend (executar dentro de `frontend/`):
