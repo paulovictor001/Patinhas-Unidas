@@ -7,7 +7,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server:{
     allowedHosts:[
-      'patinhas-unidas-front.onrender.com'
+      'patinhas-unidas-front.onrender.com',
+      'patinhas-unidas-front-qgm7.onrender.com',
     ]
   }
 })
